@@ -1,0 +1,27 @@
+{
+ "generator": "OpenVI-CE 0.3.0 script decompiler",
+ "note": "Reconstructed from compiled bytecode, not original source. Natives are named by the 64-bit hash their handler carries.",
+ "scripts": [
+  {
+   "file": "moneycardealership.c",
+   "script_hash": "0x2E193303",
+   "platform": "xbox",
+   "functions": 326,
+   "structured": 326,
+   "stack_model_open": 0,
+   "gotos": 49,
+   "instructions": 54651,
+   "native_sites": 2486,
+   "static_accesses": 314,
+   "modules": [
+    "0x08D17348",
+    "0x48391B87",
+    "0xB63FE7D7",
+    "0xB6CB0CEB",
+    "0xBAB1B2FB",
+    "0xC3607FD5",
+    "0xE435BF6C"
+   ]
+  }
+ ]
+}

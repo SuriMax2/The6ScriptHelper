@@ -1,0 +1,8 @@
+# Hand-added known hashes for replace_hashes.py / the "# Hashes → names" button.
+# Format:  <hash>  <name>  [category]
+# The hash may be hex (0x...) or decimal (signed or unsigned), 32-bit or 64-bit.
+# These pairs take priority over the ones coming from the JSON files.
+# Names in data/*.json are already resolved automatically (joaat 32-bit + MurmurHash3 64-bit);
+# use this file only for names that are not in any JSON.
+# Example:
+# 0x0123456789ABCDEF  my_name  vehicle

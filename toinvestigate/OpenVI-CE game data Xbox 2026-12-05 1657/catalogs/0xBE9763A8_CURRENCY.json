@@ -1,0 +1,21 @@
+{
+ "format": "openvi-catalog/1",
+ "platform": "Xbox",
+ "family": "0xBE9763A8",
+ "source": "pack/story000/story000.rpf/data/itemdatabase/catalog_sp.rpf/catalog_sp.#mt",
+ "count": 4,
+ "items": [
+  {"id": "0x04744B07", "name": "CURRENCY_CASH_DEBT", "named": true, "display": null, "description": null,
+   "group": "0xBE9763A8", "category": "0xCE91D59E", "asset": null, "asset64": "0x00000000", "components": [{"count": -1, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x0662F5F3", "name": "CURRENCY_CRYPTO_COIN_01", "named": true, "display": {"key": "0x0662F5F3", "text": "DacityCoin", "table": "idb_currency_story000"}, "description": null,
+   "group": "0xBE9763A8", "category": "0x2E555692", "asset": null, "asset64": "0x00000000", "components": [{"count": -1, "id": "0xCE548CF5"}, {"count": 0, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x13CC7D01", "name": "CURRENCY_DUMMY_DEBT_RESULT", "named": true, "display": null, "description": null,
+   "group": "0xBE9763A8", "category": "0xCE91D59E", "asset": null, "asset64": "0x00000000", "components": [{"count": -1, "id": "0xD7E2D44A"}],
+   "price": [{"kind": "0x23D1A6A9", "quantity": 1, "hash_EBB42AC3": "0x62008E88", "cost": [{"currency": {"hash": "0x04744B07", "name": "CURRENCY_CASH_DEBT"}, "amount": 1}, {"currency": {"hash": "0x7C407083", "name": "CURRENCY_CASH"}, "amount": 1}]}]},
+  {"id": "0x7C407083", "name": "CURRENCY_CASH", "named": true, "display": {"key": "0x7C407083", "text": "Cash", "table": "idb_currency"}, "description": null,
+   "group": "0xBE9763A8", "category": "0xCE91D59E", "asset": null, "asset64": "0x00000000", "components": [{"count": -1, "id": "0xCE548CF5"}, {"count": 5000, "id": "0x5A709045"}, {"count": 15000, "id": "0x006854CF"}, {"count": 85000, "id": "0x81CC2559"}, {"count": 400000, "id": "0x9E5F7B71"}, {"count": 1500000, "id": "0x33AFF5CF"}, {"count": 100000, "id": "0x3F3827B5"}, {"count": -1, "id": "0x8CB0EE3F"}, {"count": -1, "id": "0x89B0CC4E"}, {"count": 10000, "id": "0x5EB6DF7C"}, {"count": 20000, "id": "0xF8248DC6"}, {"count": 30000, "id": "0x294D4374"}, {"count": 50000, "id": "0x9DB6EA77"}, {"count": 450000, "id": "0xBF05C3C8"}, {"count": 5000, "id": "0x937A1270"}, {"count": 100000, "id": "0xDB7E8E1C"}, {"count": 5000000, "id": "0x3CFF7C31"}, {"count": 1000000, "id": "0x3AFC3978"}, {"count": 4000000, "id": "0x153116CE"}, {"count": 45000, "id": "0x45E7F673"}, {"count": 500000, "id": "0x8D339A67"}, {"count": 1500000, "id": "0x5CCC9F66"}, {"count": 95000, "id": "0x788D0627"}, {"count": 400000, "id": "0xA4373F43"}],
+   "price": null, "granted_by_awards": ["0xE3A29974"]}
+ ]
+}

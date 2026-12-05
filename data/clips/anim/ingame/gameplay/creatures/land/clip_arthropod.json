@@ -1,0 +1,1 @@
+{"gameplay@creatures@land@arthropod@crab@normal@left@dead":[{"name":"dying","duration":1.5},{"name":"dead_up","duration":0.033},{"name":"dead_down","duration":0.033}],"gameplay@creatures@land@arthropod@crab@normal@left@getup":[{"name":"getup_down","duration":0.8}],"gameplay@creatures@land@arthropod@crab@normal@left@idle":[{"name":"idle","duration":10}]}

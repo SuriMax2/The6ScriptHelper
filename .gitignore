@@ -1,0 +1,17 @@
+# --- Decompiled scripts: every user brings their own (never commit them) ---
+*.c
+*.c.bak
+*.c.hashbak
+*.bak
+*.hashbak
+# reports generated from the user's scripts
+hash_replacements_report.txt
+natives_missing.txt
+
+# --- Python / OS ---
+__pycache__/
+*.py[cod]
+*.tmp
+.venv/
+.DS_Store
+Thumbs.db

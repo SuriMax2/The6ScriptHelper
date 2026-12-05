@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiMod · Natives GTA VI</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161a21; --panel2: #1c212a; --line: #262c37; --text: #e6e8ec; --dim: #8d95a3;
+    --accent: #14a08c; --accent-soft: rgba(20,160,140,.14); --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    --v: #3fbf7f; --c: #4f8fe0; --i: #d9a23b; --g: #8a8f99; --x: #e05a5a; --u: #5a606b;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f6f8; --panel: #ffffff; --panel2: #f0f2f5; --line: #dde1e7; --text: #1b1f26; --dim: #636b78;
+            --accent-soft: rgba(20,160,140,.10); }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; }
+  header { padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  header h1 span { color: var(--accent); }
+  #stats { color: var(--dim); font-size: 13px; }
+  .controls { display: flex; gap: 10px; padding: 12px 20px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); background: var(--panel); }
+  input[type=search], select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; font: inherit; }
+  input[type=search] { flex: 1 1 320px; min-width: 220px; }
+  input[type=search]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  label.chk { display: flex; gap: 6px; align-items: center; color: var(--dim); font-size: 13px; cursor: pointer; user-select: none; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 460px; min-height: 0; }
+  #list { overflow: auto; }
+  #detail { overflow: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 18px 20px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } #detail { border-left: 0; border-top: 1px solid var(--line); max-height: 50vh; } }
+  .row { padding: 9px 20px; border-bottom: 1px solid var(--line); cursor: pointer; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px; }
+  .row:hover { background: var(--panel2); }
+  .row.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .name { font-family: var(--mono); font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name .ns { color: var(--dim); font-weight: 400; }
+  .sig { font-family: var(--mono); font-size: 12px; color: var(--dim); grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { display: flex; gap: 8px; align-items: center; }
+  .rva { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
+  .b-v { color: var(--v); } .b-c { color: var(--c); } .b-i { color: var(--i); } .b-g { color: var(--g); } .b-x { color: var(--x); } .b-u { color: var(--u); }
+  .gen { font-size: 11px; color: var(--accent); }
+  .more { display: block; margin: 14px auto 24px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 16px; cursor: pointer; font: inherit; }
+  .empty { padding: 40px 20px; color: var(--dim); text-align: center; }
+  #detail h2 { margin: 0 0 4px; font-family: var(--mono); font-size: 16px; word-break: break-all; }
+  #detail h2 .ns { color: var(--dim); font-weight: 400; }
+  #detail .sub { color: var(--dim); font-size: 13px; margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #detail h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 18px 0 6px; font-weight: 600; }
+  pre, code { font-family: var(--mono); font-size: 12.5px; }
+  pre { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow: auto; margin: 0; white-space: pre-wrap; word-break: break-word; }
+  .codebox { position: relative; }
+  .copy { position: absolute; top: 6px; right: 6px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 5px; font-size: 12px; padding: 2px 8px; cursor: pointer; }
+  .copy:hover { border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; font-size: 12px; }
+  td.mono { font-family: var(--mono); font-size: 12px; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 4px 10px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--dim); }
+  .kv div:nth-child(even) { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+  .note { color: var(--dim); font-size: 13px; }
+  .warn { color: var(--x); font-size: 13px; }
+  #loader { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  #loader .box { max-width: 520px; text-align: center; padding: 30px; border: 2px dashed var(--line); border-radius: 12px; background: var(--panel); }
+  #loader.drag .box { border-color: var(--accent); }
+  #loader button { margin-top: 12px; background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font: inherit; cursor: pointer; }
+  footer { padding: 8px 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 12px; background: var(--panel); }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="loader"><div class="box">
+  <div id="loadMsg">Cargando la NativeDB…</div>
+  <div id="loadHelp" hidden>
+    <p class="note">El navegador no dejó leer el JSON (Chrome y Edge bloquean archivos locales) y no está
+      <code>natives_1794606036.js</code> al lado. Regenera con <code>python tools/gen_natives.py</code>, o arrastra aquí
+      <code>natives_1794606036.json</code>.</p>
+    <button id="pick">Elegir el JSON…</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+</div></div>
+
+<header>
+  <h1>MiMod · <span>Natives GTA VI</span></h1>
+  <div id="stats"></div>
+</header>
+<div class="controls">
+  <input id="q" type="search" placeholder="Buscar: nombre, namespace, RVA (0x…), tipo o comentario   ( / )" autocomplete="off">
+  <select id="ns"><option value="">Todos los namespaces</option></select>
+  <select id="conf">
+    <option value="">Toda confianza</option>
+    <option value="verified">Verificados (verified-*)</option>
+    <option value="corroborated">corroborated</option>
+    <option value="inferred">inferred-*</option>
+    <option value="rage.tools exe*">rage.tools exe-* (leído del handler)</option>
+    <option value="rage.tools model*">rage.tools model-*</option>
+    <option value="rage.tools estimate low">rage.tools estimate low (estimación)</option>
+  </select>
+  <label class="chk"><input id="onlyGen" type="checkbox"> Solo los de natives.hpp</label>
+  <label class="chk"><input id="showUnnamed" type="checkbox"> Mostrar sin nombre</label>
+  <label class="chk"><input id="onlyGame" type="checkbox"> Confirmados en el juego</label>
+</div>
+<main>
+  <div id="list"></div>
+  <aside id="detail"><p class="note">Elige un native de la lista.</p></aside>
+</main>
+<footer>
+  Datos: <a href="https://github.com/ragetools/vi-natives" target="_blank" rel="noopener">vi-natives de rage.tools</a> (nombres y RVA); tipos de la <a href="https://github.com/modpapi/scripthook-vi" target="_blank" rel="noopener">GTA VI NativeDB de ScriptHook VI</a>,
+  licencia CC BY 4.0 (LICENSE-NativeDB-CC-BY-4.0.txt). Firmas C++ como las genera <code>tools/gen_natives.py</code>.
+</footer>
+
+<script>
+"use strict";
+const JSON_FILE = "natives_1794606036.json";
+const JS_FILE = "natives_1794606036.js";
+const PAGE = 200;
+
+// --- Mismas reglas que tools/gen_natives.py -----------------------------------------------------------
+const SKIP_CONF = new Set(["unnamed", "guide-order-conflict", "verified-deny"]);
+const ENTITY_TYPES = new Set(["Entity","Ped","Vehicle","Object","Pickup","Blip","Cam","Interior","Volume",
+  "AnimScene","Prompt","ItemSet","ScrHandle","FireId"]);
+const ONE_CELL = { "BOOL":"bool", "int":"int", "float":"float", "Hash":"Hash", "Any":"Any", "const char*":"const char*",
+  "Any*":"Any*", "BOOL*":"int*", "Hash*":"Hash*", "int*":"int*", "float*":"float*", "Vector3*":"Vector3*" };
+
+function paramType(t, cells) {
+  if (cells === 2) return t === "Vector3" ? "Vector3" : (ENTITY_TYPES.has(t) ? t : "Entity");
+  return ONE_CELL[t] || "Any";
+}
+function returnType(t, retc) {
+  if (retc === 0) return "void";
+  if (retc === 2) return t === "Vector3" ? "Vector3" : (ENTITY_TYPES.has(t) ? t : "Entity");
+  if (retc === 1) return ({ BOOL: "bool", int: "int", float: "float", Hash: "Hash" })[t] || "Any";
+  return null;
+}
+function confClass(c) {
+  if (!c) return "b-u";
+  if (c === "verified-deny" || c === "guide-order-conflict") return "b-x";
+  if (c.startsWith("verified")) return "b-v";
+  if (c === "corroborated") return "b-c";
+  if (c.startsWith("inferred")) return "b-i";
+  if (c === "rage.tools estimate low") return "b-x";
+  if (c.startsWith("rage.tools exe") || c.startsWith("rage.tools model-verified")) return "b-i";
+  if (c === "unnamed") return "b-u";
+  return "b-g";
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+
+// --- Carga: JSON directo -> copia .js -> arrastrar/elegir --------------------------------------------
+let NATIVES = [];
+
+function loadScript(src) {
+  return new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = fail;
+    document.head.appendChild(s);
+  });
+}
+
+async function load() {
+  try {
+    const r = await fetch(JSON_FILE, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    return start(await r.json(), JSON_FILE);
+  } catch (_) { /* file:// en Chrome/Edge: probar la copia .js */ }
+  try {
+    await loadScript(JS_FILE);
+    if (window.NATIVES_DB) return start(window.NATIVES_DB, JS_FILE);
+  } catch (_) { /* tampoco */ }
+  document.getElementById("loadMsg").textContent = "No se pudo leer la NativeDB automáticamente.";
+  document.getElementById("loadHelp").hidden = false;
+}
+
+function readFile(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try { start(JSON.parse(fr.result), file.name); }
+    catch (e) { document.getElementById("loadMsg").textContent = "Ese archivo no es un JSON válido: " + e.message; }
+  };
+  fr.readAsText(file);
+}
+const loader = document.getElementById("loader");
+document.getElementById("pick").onclick = () => document.getElementById("file").click();
+document.getElementById("file").onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+["dragenter", "dragover"].forEach(ev => loader.addEventListener(ev, e => { e.preventDefault(); loader.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => loader.addEventListener(ev, e => { e.preventDefault(); loader.classList.remove("drag"); }));
+loader.addEventListener("drop", e => e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]));
+
+function start(db, source) {
+  NATIVES = [];
+  for (const [ns, entries] of Object.entries(db)) {
+    for (const [hash, e] of Object.entries(entries)) {
+      const vi = e.vi || {};
+      const conf = vi.confidence || "";
+      const name = e.name || "";
+      const cells = vi.cells || [];
+      const params = e.params || [];
+      const ret = returnType(e.return_type, vi.retc || 0);
+      const unnamed = conf === "unnamed" || /^_0x/i.test(name);
+      const generated = !SKIP_CONF.has(conf) && !unnamed && cells.length === params.length && ret !== null;
+      const cpp = params.map((p, i) => ({ type: paramType(p.type, cells[i]), name: p.name || ("p" + i), orig: p.type, cells: cells[i] }));
+      const sig = `${ret ?? "?"} ${name}(${cpp.map(p => p.type + " " + p.name).join(", ")})`;
+      NATIVES.push({
+        ns, hash, name, conf, unnamed, generated, ret, cpp, sig, e, vi,
+        rva: (vi.rva || "").toUpperCase(),
+        hay: (ns + "::" + name + " " + sig + " " + (vi.rva || "") + " " + hash + " " + (e.comment || "")).toLowerCase(),
+      });
+    }
+  }
+  NATIVES.sort((a, b) => (a.ns + "::" + a.name).localeCompare(b.ns + "::" + b.name));
+
+  const nsSel = document.getElementById("ns");
+  [...new Set(NATIVES.map(n => n.ns))].sort().forEach(ns => {
+    const o = document.createElement("option"); o.value = o.textContent = ns; nsSel.appendChild(o);
+  });
+  const named = NATIVES.filter(n => !n.unnamed).length;
+  const gen = NATIVES.filter(n => n.generated).length;
+  const ver = NATIVES.filter(n => n.conf.startsWith("verified") && n.conf !== "verified-deny").length;
+  document.getElementById("stats").textContent =
+    `${NATIVES.length} natives · ${named} con nombre · ${gen} en natives.hpp · ${ver} verificados · build 1794606036 · leído de ${source}`;
+  loader.remove();
+  fromHash();
+  apply();
+}
+
+// --- Filtro y lista ---------------------------------------------------------------------------------
+const els = { q: document.getElementById("q"), ns: document.getElementById("ns"), conf: document.getElementById("conf"),
+  onlyGen: document.getElementById("onlyGen"), showUnnamed: document.getElementById("showUnnamed"),
+  onlyGame: document.getElementById("onlyGame") };
+let filtered = [], shown = 0, selected = null;
+
+function matches(n) {
+  const c = els.conf.value;
+  if (c === "unnamed") { if (!n.unnamed) return false; }
+  else if (!els.showUnnamed.checked && n.unnamed) return false;
+  if (els.ns.value && n.ns !== els.ns.value) return false;
+  if (c && c !== "unnamed" && !(c.endsWith("*") ? n.conf.startsWith(c.slice(0, -1)) : c === "verified" ? n.conf.startsWith("verified") : c === "inferred" ? n.conf.startsWith("inferred") : n.conf === c)) return false;
+  if (els.onlyGen.checked && !n.generated) return false;
+  if (els.onlyGame.checked && !n.vi.confirmed_in_game) return false;
+  const terms = els.q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return terms.every(t => n.hay.includes(t));
+}
+
+function apply() {
+  filtered = NATIVES.filter(matches);
+  shown = 0;
+  document.getElementById("list").innerHTML = "";
+  renderMore();
+}
+
+function rowHtml(n, i) {
+  return `<div class="row${n === selected ? " sel" : ""}" data-i="${i}">
+    <div class="name"><span class="ns">${esc(n.ns)}::</span>${esc(n.name)}</div>
+    <div class="meta">${n.generated ? '<span class="gen">hpp</span>' : ""}<span class="badge ${confClass(n.conf)}">${esc(n.conf || "?")}</span><span class="rva">${esc(n.rva)}</span></div>
+    <div class="sig">${esc(n.sig)}</div></div>`;
+}
+
+function renderMore() {
+  const list = document.getElementById("list");
+  list.querySelector(".more")?.remove();
+  if (!filtered.length) { list.innerHTML = '<div class="empty">Nada coincide con el filtro.</div>'; return; }
+  const end = Math.min(filtered.length, shown + PAGE);
+  list.insertAdjacentHTML("beforeend", filtered.slice(shown, end).map((n, k) => rowHtml(n, shown + k)).join(""));
+  shown = end;
+  if (shown < filtered.length) {
+    list.insertAdjacentHTML("beforeend", `<button class="more">Mostrar más (${filtered.length - shown} restantes)</button>`);
+  }
+}
+
+document.getElementById("list").addEventListener("click", e => {
+  if (e.target.closest(".more")) return renderMore();
+  const row = e.target.closest(".row");
+  if (!row) return;
+  document.querySelectorAll(".row.sel").forEach(r => r.classList.remove("sel"));
+  row.classList.add("sel");
+  select(filtered[+row.dataset.i]);
+});
+
+let timer;
+els.q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
+[els.ns, els.conf, els.onlyGen, els.showUnnamed, els.onlyGame].forEach(el => el.addEventListener("change", apply));
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== els.q) { e.preventDefault(); els.q.focus(); els.q.select(); }
+});
+
+// --- Detalle ----------------------------------------------------------------------------------------
+function callExample(n) {
+  const args = n.cpp.map(p => p.name).join(", ");
+  const call = `${n.ns}::${n.name}(${args})`;
+  if (n.ret === "void") return call + ";";
+  return `${n.ret} r = ${call};`;
+}
+
+function select(n) {
+  selected = n;
+  if (!n) return;
+  history.replaceState(null, "", "#" + encodeURIComponent(n.ns + "::" + n.name));
+  const vi = n.vi, e = n.e;
+  const list = (arr) => (arr && arr.length) ? arr.map(x => `<li>${esc(x)}</li>`).join("") : "";
+  const params = n.cpp.length ? `<table><tr><th>#</th><th>Nombre</th><th>C++</th><th>DB</th><th>Celdas</th><th>Evidencia</th></tr>
+    ${n.cpp.map((p, i) => `<tr><td>${i}</td><td class="mono">${esc(p.name)}</td><td class="mono">${esc(p.type)}</td><td class="mono">${esc(p.orig)}</td><td>${p.cells}</td><td class="mono">${esc((vi.param_evidence || [])[i] || "")}</td></tr>`).join("")}
+    </table>` : '<p class="note">Sin parámetros.</p>';
+  let status = n.generated
+    ? `<p class="note">Está en <code>natives.hpp</code>. En un script o un <code>Script::Post</code>:</p>
+       <div class="codebox"><pre id="example">${esc(callExample(n))}</pre><button class="copy" data-copy="example">Copiar</button></div>`
+    : `<p class="warn">No está en natives.hpp${n.unnamed ? " (sin nombre)" : n.ret === null ? " (devuelve más de 2 celdas)" : " (" + esc(n.conf) + ")"}. Se puede llamar a mano:</p>
+       <div class="codebox"><pre id="example">${esc(`invoke<${n.ret ?? "Any"}>(0x${n.rva.replace(/^0X/, "").padStart(8, "0")}${n.cpp.map(p => ", " + p.name).join("")});`)}</pre><button class="copy" data-copy="example">Copiar</button></div>`;
+  document.getElementById("detail").innerHTML = `
+    <h2><span class="ns">${esc(n.ns)}::</span>${esc(n.name)}</h2>
+    <div class="sub"><span class="badge ${confClass(n.conf)}">${esc(n.conf)}</span>
+      ${vi.confirmed_in_game ? '<span class="badge b-v">confirmado en el juego</span>' : ""}
+      <span>${vi.call_sites ?? 0} llamadas en ${vi.programs ?? 0} scripts</span></div>
+    <h3>Firma C++</h3>
+    <div class="codebox"><pre id="sig">${esc(n.sig)}</pre><button class="copy" data-copy="sig">Copiar</button></div>
+    <h3>Uso</h3>${status}
+    ${e.comment ? `<h3>Comentario</h3><p>${esc(e.comment)}</p>` : ""}
+    ${vi.confirmed_in_game ? `<h3>Confirmado en el juego</h3><p>${esc(vi.confirmed_in_game)}</p>` : ""}
+    <h3>Parámetros</h3>${params}
+    <h3>Datos</h3>
+    <div class="kv">
+      <div>RVA del handler</div><div>${esc(vi.rva)}</div>
+      <div>Hash (DB)</div><div>${esc(n.hash)}</div>
+      <div>Retorno (DB)</div><div>${esc(e.return_type)} · ${vi.retc} celda(s)${vi.return_evidence ? " · " + esc(vi.return_evidence) : ""}</div>
+      <div>Celdas de args</div><div>${vi.argc}</div>
+      ${vi.layout_bracket ? `<div>Orden en el código</div><div>${esc(vi.layout_bracket.join(" … "))}</div>` : ""}
+      ${vi.ref_gta5db ? `<div>Equivalente GTA V</div><div>${esc(vi.ref_gta5db)}</div>` : ""}
+      ${vi.ref_rdr3db ? `<div>Equivalente RDR2</div><div>${esc(vi.ref_rdr3db)}</div>` : ""}
+      ${vi.namespace_guessed ? `<div>Namespace</div><div>deducido</div>` : ""}
+      ${vi.stub ? `<div>Stub</div><div>${esc(vi.stub)}</div>` : ""}
+    </div>
+    ${vi.candidates && vi.candidates.length ? `<h3>Nombres candidatos</h3><ul>${list(vi.candidates.map(c => typeof c === "string" ? c : JSON.stringify(c)))}</ul>` : ""}
+    <h3>JSON</h3><pre>${esc(JSON.stringify(e, null, 1))}</pre>`;
+}
+
+document.getElementById("detail").addEventListener("click", e => {
+  const b = e.target.closest(".copy");
+  if (!b) return;
+  const text = document.getElementById(b.dataset.copy).textContent;
+  navigator.clipboard.writeText(text).then(() => { b.textContent = "Copiado"; setTimeout(() => (b.textContent = "Copiar"), 1200); },
+    () => { b.textContent = "Selecciona y copia"; });
+});
+
+function fromHash() {
+  const want = decodeURIComponent(location.hash.slice(1));
+  if (!want) return;
+  const n = NATIVES.find(x => x.ns + "::" + x.name === want);
+  if (n) { if (n.unnamed) els.showUnnamed.checked = true; select(n); }
+}
+
+load();
+</script>
+</body>
+</html>

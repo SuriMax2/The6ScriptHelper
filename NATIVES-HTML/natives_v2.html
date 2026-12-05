@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#A6040E">
+<title>GTA VI Native DB · MiMod</title>
+<meta name="description" content="Base de datos de los script commands (natives) de GTA VI, build 1794606036">
+<style>
+  :root {
+    --red: #A6040E; --red-hi: #c8101c; --bg: #1b1b1b; --bg2: #222; --bg3: #2a2a2a; --line: #333;
+    --text: #d8d8d8; --dim: #8a8a8a; --white: ghostwhite;
+    --t-ret: #4ec9b0; --t-basic: #569cd6; --t-name: #e8e3a8; --t-param: #9cdcfe; --t-comment: #6a9955; --t-num: #b5cea8;
+    --mono: Consolas, "Cascadia Mono", "Lucida Console", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-color: #444 var(--bg); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px var(--mono); }
+  a { color: var(--white); cursor: pointer; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  #title { background: var(--red); color: var(--white); text-align: center; font: bold 26px "Segoe UI", sans-serif;
+           padding: 14px 10px; letter-spacing: .5px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  #title small { display: block; font-size: 12px; font-weight: normal; opacity: .85; letter-spacing: 0; margin-top: 2px; }
+  #mainwindow { max-width: 1500px; margin: 0 auto; padding: 14px 2% 40px; }
+
+  #infobox { background: var(--bg2); border: 1px solid var(--line); border-radius: 4px; padding: 12px 2em; display: flex;
+             flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+  #search { flex: 1 1 380px; background: #111; color: var(--white); border: 1px solid #444; border-radius: 3px; padding: 7px 10px;
+            font: 14px var(--mono); }
+  #search:focus { outline: 1px solid var(--red-hi); border-color: var(--red-hi); }
+  .filters { display: flex; gap: 14px; flex-wrap: wrap; color: var(--dim); font-size: 13px; }
+  .filters label { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 5px; }
+  .filters input { accent-color: var(--red-hi); }
+  .links { margin-left: auto; display: flex; gap: 18px; }
+  #stats { width: 100%; color: var(--dim); font-size: 13px; }
+  #stats b { color: var(--text); font-weight: normal; }
+
+  #loading { display: inline-flex; align-items: center; gap: 10px; margin: 24px 0 0 2em; font-size: 20px; }
+  .spin { width: 22px; height: 22px; border: 3px solid #555; border-top-color: var(--red-hi); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loadhelp { margin: 18px 2em; max-width: 640px; color: var(--dim); line-height: 1.5; }
+  #loadhelp button { background: var(--red); color: var(--white); border: 0; border-radius: 3px; padding: 7px 14px; font: 14px var(--mono); cursor: pointer; }
+  body.drag #loadhelp { outline: 2px dashed var(--red-hi); outline-offset: 8px; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  #namespaces { margin-top: 14px; }
+  .ns > .nshead { display: flex; align-items: center; gap: 8px; padding: 6px 2em 6px 1em; cursor: pointer; user-select: none;
+                  color: var(--white); font-size: 15px; border-bottom: 1px solid #262626; }
+  .ns > .nshead:hover { background: var(--bg2); }
+  .arrow { display: inline-block; width: 12px; color: var(--red-hi); transition: transform .12s; }
+  .ns.open > .nshead .arrow { transform: rotate(90deg); }
+  .nscount { color: var(--dim); font-size: 13px; }
+  .natives { display: none; padding: 2px 0 8px; }
+  .ns.open > .natives { display: block; }
+
+  .native { padding: 3px 2em 3px 3.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; line-height: 1.6; }
+  .native:hover { background: #242424; }
+  .native.sel { background: #2b1416; box-shadow: inset 3px 0 0 var(--red-hi); }
+  .ret { color: var(--t-ret); } .basic { color: var(--t-basic); } .fname { color: var(--t-name); }
+  .pname { color: var(--t-param); } .cmt { color: var(--t-comment); } .unnamed .fname { color: #9a9a9a; }
+  .conf { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid currentColor; margin-left: 8px; vertical-align: 1px; }
+  .c-v { color: #4fc37f; } .c-c { color: #5b9be6; } .c-i { color: #d9a23b; } .c-g { color: #8a8a8a; } .c-x { color: #e05a5a; } .c-u { color: #666; }
+  .hpp { color: var(--red-hi); font-size: 11px; margin-left: 6px; }
+
+  .detail { margin: 2px 2em 10px 3.2em; padding: 12px 16px; background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--red);
+            border-radius: 3px; white-space: normal; cursor: default; font-size: 13px; line-height: 1.55; }
+  .detail .desc { font-family: "Segoe UI", sans-serif; font-size: 14px; color: var(--text); margin-bottom: 10px; white-space: pre-wrap; }
+  .detail .nodesc { color: var(--dim); font-style: italic; }
+  .detail .row { display: flex; flex-wrap: wrap; gap: 4px 22px; color: var(--dim); margin: 6px 0; }
+  .detail .row b { color: var(--text); font-weight: normal; }
+  .detail pre { background: #111; border: 1px solid #333; border-radius: 3px; padding: 8px 10px; margin: 8px 0 0; overflow: auto; color: var(--text); font: 13px var(--mono); }
+  .detail table { border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  .detail td, .detail th { padding: 3px 12px 3px 0; text-align: left; vertical-align: top; }
+  .detail th { color: var(--dim); font-weight: normal; border-bottom: 1px solid #333; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btns button { background: #333; color: var(--white); border: 1px solid #444; border-radius: 3px; padding: 4px 10px; font: 12px var(--mono); cursor: pointer; }
+  .btns button:hover { background: var(--red); border-color: var(--red-hi); }
+  .warn { color: #e0a050; }
+
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--red); color: var(--white);
+           padding: 8px 18px; border-radius: 4px; opacity: 0; pointer-events: none; transition: all .18s; font: 13px "Segoe UI", sans-serif; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #empty { color: var(--dim); margin: 24px 2em; display: none; }
+  footer { max-width: 1500px; margin: 0 auto; padding: 10px 2% 30px; color: #666; font: 12px "Segoe UI", sans-serif; }
+  footer a { color: #999; }
+  mark { background: #6b0a10; color: var(--white); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="title">Grand Theft Auto VI Native DB<small>build 1794606036 · game_scarlett_master.exe 1.0.2.1 · MiMod</small></div>
+<div id="mainwindow">
+  <div id="infobox">
+    <input id="search" type="search" placeholder="Buscar nombre, RVA, hash, tipo o comentario…  ( / )" autocomplete="off" spellcheck="false">
+    <div class="filters">
+      <label><input type="checkbox" id="f-named"> Solo con nombre</label>
+      <label><input type="checkbox" id="f-hpp"> Solo natives.hpp</label>
+      <label><input type="checkbox" id="f-cmt"> Solo con comentario</label>
+      <label><input type="checkbox" id="f-game"> Confirmados en el juego</label>
+      <label><input type="checkbox" id="f-cpp"> Tipos C++ de MiMod</label>
+    </div>
+    <div class="links">
+      <a id="expand-all">Expand All</a>
+      <a id="collapse-all">Collapse All</a>
+    </div>
+    <div id="stats"></div>
+  </div>
+
+  <div id="loading"><div class="spin"></div><span>Loading</span></div>
+  <div id="loadhelp" hidden>
+    <p>El navegador no dejó leer <code>natives_1794606036.json</code> (Chrome y Edge bloquean archivos locales) y no está
+      <code>natives_1794606036.js</code> al lado. Regenera con <code>python tools/gen_natives.py</code>, o arrastra aquí el JSON.</p>
+    <button id="pick">Elegir el JSON…</button><input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+  <div id="empty">Ningún native coincide con la búsqueda.</div>
+  <ul id="namespaces"></ul>
+</div>
+<footer>
+  Datos: <a href="https://github.com/ragetools/vi-natives" target="_blank" rel="noopener">vi-natives de rage.tools</a> (nombres y RVA); tipos de la <a href="https://github.com/modpapi/scripthook-vi" target="_blank" rel="noopener">GTA VI NativeDB de ScriptHook VI</a> (CC BY 4.0,
+  LICENSE-NativeDB-CC-BY-4.0.txt). Estilo inspirado en la RDR2 Native DB de alloc8or. Visor de MiMod.
+</footer>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const JSON_FILE = "natives_1794606036.json";
+const JS_FILE = "natives_1794606036.js";
+
+// --- Reglas de tools/gen_natives.py (para saber que esta en natives.hpp y su firma C++) ---------------
+const SKIP_CONF = new Set(["unnamed", "guide-order-conflict", "verified-deny"]);
+const ENTITY_TYPES = new Set(["Entity","Ped","Vehicle","Object","Pickup","Blip","Cam","Interior","Volume",
+  "AnimScene","Prompt","ItemSet","ScrHandle","FireId"]);
+const ONE_CELL = { BOOL:"bool", int:"int", float:"float", Hash:"Hash", Any:"Any", "const char*":"const char*",
+  "Any*":"Any*", "BOOL*":"int*", "Hash*":"Hash*", "int*":"int*", "float*":"float*", "Vector3*":"Vector3*" };
+const BASIC = new Set(["void","int","float","bool","BOOL","Hash","Any","const char*","char*","uint","int*","float*","BOOL*","Hash*","Any*"]);
+
+const cppParam = (t, cells) => cells === 2 ? (t === "Vector3" ? "Vector3" : (ENTITY_TYPES.has(t) ? t : "Entity")) : (ONE_CELL[t] || "Any");
+function cppRet(t, retc) {
+  if (retc === 0) return "void";
+  if (retc === 2) return t === "Vector3" ? "Vector3" : (ENTITY_TYPES.has(t) ? t : "Entity");
+  if (retc === 1) return ({ BOOL: "bool", int: "int", float: "float", Hash: "Hash" })[t] || "Any";
+  return null;
+}
+function confClass(c) {
+  if (!c) return "c-u";
+  if (c === "verified-deny" || c === "guide-order-conflict") return "c-x";
+  if (c.startsWith("verified")) return "c-v";
+  if (c === "corroborated") return "c-c";
+  if (c.startsWith("inferred")) return "c-i";
+  if (c === "rage.tools estimate low") return "c-x";
+  if (c.startsWith("rage.tools exe") || c.startsWith("rage.tools model-verified")) return "c-i";
+  if (c === "unnamed") return "c-u";
+  return "c-g";
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+const $ = id => document.getElementById(id);
+
+// --- Carga --------------------------------------------------------------------------------------------
+function loadScript(src) {
+  return new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+}
+async function load() {
+  try {
+    const r = await fetch(JSON_FILE, { cache: "no-store" });
+    if (!r.ok) throw 0;
+    return init(await r.json());
+  } catch (_) {}
+  try { await loadScript(JS_FILE); if (window.NATIVES_DB) return init(window.NATIVES_DB); } catch (_) {}
+  $("loading").style.display = "none";
+  $("loadhelp").hidden = false;
+}
+function readFile(f) {
+  const fr = new FileReader();
+  fr.onload = () => { try { init(JSON.parse(fr.result)); } catch (e) { toast("JSON inválido: " + e.message); } };
+  fr.readAsText(f);
+}
+$("pick").onclick = () => $("file").click();
+$("file").onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+document.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drag"); });
+document.addEventListener("dragleave", () => document.body.classList.remove("drag"));
+document.addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drag"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); });
+
+// --- Modelo -------------------------------------------------------------------------------------------
+let NS = [];          // [{name, natives:[...], el, list, rendered}]
+const BY_KEY = new Map();
+
+function init(db) {
+  NS = [];
+  let total = 0, named = 0, hpp = 0, ver = 0, cmt = 0;
+  for (const nsName of Object.keys(db).sort()) {
+    const natives = [];
+    for (const [hash, e] of Object.entries(db[nsName])) {
+      const vi = e.vi || {}, conf = vi.confidence || "", name = e.name || "", cells = vi.cells || [], params = e.params || [];
+      const unnamed = conf === "unnamed" || /^_0x/i.test(name);
+      const ret = cppRet(e.return_type, vi.retc || 0);
+      const inHpp = !SKIP_CONF.has(conf) && !unnamed && cells.length === params.length && ret !== null;
+      const n = { ns: nsName, hash, name, e, vi, conf, unnamed, inHpp, ret, cells, params,
+                  key: nsName + "::" + name,
+                  hay: (nsName + " " + name + " " + hash + " " + (vi.rva || "") + " " + params.map(p => p.type + " " + p.name).join(" ") + " " + (e.return_type || "") + " " + (e.comment || "")).toLowerCase() };
+      natives.push(n);
+      BY_KEY.set(n.key, n);
+      total++; if (!unnamed) named++; if (inHpp) hpp++; if (e.comment) cmt++;
+      if (conf.startsWith("verified") && conf !== "verified-deny") ver++;
+    }
+    natives.sort((a, b) => (a.unnamed - b.unnamed) || a.name.localeCompare(b.name));
+    NS.push({ name: nsName, natives });
+  }
+  $("stats").innerHTML = `Namespaces: <b>${NS.length}</b> | Natives: <b>${total}</b> | Con nombre: <b>${named}</b> | ` +
+    `En natives.hpp: <b>${hpp}</b> | Verificados: <b>${ver}</b> | Comentarios: <b>${cmt}</b>`;
+  $("loading").style.display = "none";
+  $("loadhelp").hidden = true;
+  build();
+  openFromHash();
+}
+
+// --- Render -------------------------------------------------------------------------------------------
+let query = "";
+const flt = () => ({ named: $("f-named").checked, hpp: $("f-hpp").checked, cmt: $("f-cmt").checked, game: $("f-game").checked, cpp: $("f-cpp").checked });
+
+function visible(n, f) {
+  if (f.named && n.unnamed) return false;
+  if (f.hpp && !n.inHpp) return false;
+  if (f.cmt && !n.e.comment) return false;
+  if (f.game && !n.vi.confirmed_in_game) return false;
+  if (query) { for (const t of query.split(/\s+/)) if (t && !n.hay.includes(t)) return false; }
+  return true;
+}
+
+function hl(text) {
+  const s = esc(text);
+  if (!query) return s;
+  let out = s;
+  for (const t of query.split(/\s+/).filter(x => x.length > 1)) {
+    const re = new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig");
+    out = out.replace(re, "<mark>$1</mark>");
+  }
+  return out;
+}
+
+function typeSpan(t, isRet) {
+  const cls = BASIC.has(t) ? "basic" : (isRet ? "ret" : "ret");
+  return `<span class="${cls}">${esc(t)}</span>`;
+}
+
+function lineHtml(n, f) {
+  const useCpp = f.cpp && n.inHpp;
+  const ret = useCpp ? n.ret : (n.e.return_type || "void");
+  const ps = n.params.map((p, i) => `${typeSpan(useCpp ? cppParam(p.type, n.cells[i]) : p.type)} <span class="pname">${esc(p.name)}</span>`).join(", ");
+  return `<li class="native${n.unnamed ? " unnamed" : ""}" data-key="${esc(n.key)}">` +
+    `${typeSpan(ret, true)} <span class="fname">${hl(n.name)}</span>(${ps})` +
+    ` <span class="cmt">// ${esc(n.vi.rva || "")}</span>` +
+    `<span class="conf ${confClass(n.conf)}">${esc(n.conf)}</span>${n.inHpp ? '<span class="hpp">hpp</span>' : ""}</li>`;
+}
+
+function build() {
+  const root = $("namespaces");
+  root.innerHTML = "";
+  const f = flt();
+  let any = false;
+  for (const ns of NS) {
+    ns.shown = ns.natives.filter(n => visible(n, f));
+    ns.rendered = false;
+    if (!ns.shown.length) { ns.el = null; continue; }
+    any = true;
+    const li = document.createElement("li");
+    li.className = "ns";
+    li.innerHTML = `<div class="nshead"><span class="arrow">▶</span>${esc(ns.name)} <span class="nscount">[ ${ns.shown.length} ]</span></div><ul class="natives"></ul>`;
+    li.firstChild.onclick = () => toggleNs(ns);
+    ns.el = li;
+    ns.list = li.lastChild;
+    root.appendChild(li);
+    if (query) openNs(ns);  // buscando: todo abierto
+  }
+  $("empty").style.display = any ? "none" : "block";
+}
+
+function renderNs(ns) {
+  if (ns.rendered) return;
+  const f = flt();
+  ns.list.innerHTML = ns.shown.map(n => lineHtml(n, f)).join("");
+  ns.rendered = true;
+}
+function openNs(ns) { renderNs(ns); ns.el.classList.add("open"); }
+function toggleNs(ns) { ns.el.classList.contains("open") ? ns.el.classList.remove("open") : openNs(ns); }
+
+$("expand-all").onclick = () => NS.forEach(ns => ns.el && openNs(ns));
+$("collapse-all").onclick = () => NS.forEach(ns => ns.el && ns.el.classList.remove("open"));
+
+let timer;
+$("search").addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(() => { query = e.target.value.trim().toLowerCase(); build(); }, 150); });
+["f-named", "f-hpp", "f-cmt", "f-game", "f-cpp"].forEach(id => $(id).addEventListener("change", build));
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== $("search")) { e.preventDefault(); $("search").focus(); $("search").select(); }
+  if (e.key === "Escape" && document.activeElement === $("search")) { $("search").value = ""; query = ""; build(); }
+});
+
+// --- Detalle (se despliega bajo la linea, como en la Native DB de alloc8or) ----------------------------
+$("namespaces").addEventListener("click", e => {
+  const line = e.target.closest(".native");
+  if (!line || e.target.closest(".detail")) return;
+  const open = line.nextElementSibling?.classList.contains("detail");
+  document.querySelectorAll(".detail").forEach(d => d.remove());
+  document.querySelectorAll(".native.sel").forEach(x => x.classList.remove("sel"));
+  if (open) { history.replaceState(null, "", location.pathname); return; }
+  showDetail(line, BY_KEY.get(line.dataset.key));
+});
+
+function exampleCall(n) {
+  if (!n.inHpp) {
+    const rva = (n.vi.rva || "0x0").replace(/^0x/i, "").padStart(8, "0").toUpperCase();
+    return `invoke<${n.ret ?? "Any"}>(0x${rva}${n.params.map(p => ", " + p.name).join("")});`;
+  }
+  const call = `${n.ns}::${n.name}(${n.params.map(p => p.name).join(", ")})`;
+  return n.ret === "void" ? call + ";" : `${n.ret} r = ${call};`;
+}
+
+function showDetail(line, n) {
+  line.classList.add("sel");
+  history.replaceState(null, "", "#" + encodeURIComponent(n.key));
+  const vi = n.vi, e = n.e;
+  const cppSig = n.ret !== null
+    ? `${n.ret} ${n.name}(${n.params.map((p, i) => cppParam(p.type, n.cells[i]) + " " + p.name).join(", ")})` : "(no generable: más de 2 celdas de retorno)";
+  const params = n.params.length ? `<table><tr><th>#</th><th>Parámetro</th><th>Tipo DB</th><th>Tipo C++</th><th>Celdas</th><th>Evidencia</th></tr>` +
+    n.params.map((p, i) => `<tr><td>${i}</td><td class="pname">${esc(p.name)}</td><td>${esc(p.type)}</td><td>${esc(cppParam(p.type, n.cells[i]))}</td><td>${n.cells[i] ?? "?"}</td><td class="cmt">${esc((vi.param_evidence || [])[i] || "")}</td></tr>`).join("") + "</table>" : "";
+  const d = document.createElement("li");
+  d.className = "detail";
+  d.innerHTML = `
+    <div class="desc">${e.comment ? esc(e.comment) : '<span class="nodesc">Sin descripción.</span>'}</div>
+    ${vi.confirmed_in_game ? `<div class="row"><span class="c-v">✔ Confirmado en el juego:</span> <b>${esc(vi.confirmed_in_game)}</b></div>` : ""}
+    <div class="row">
+      <span>RVA: <b>${esc(vi.rva)}</b></span><span>Hash DB: <b>${esc(n.hash)}</b></span>
+      <span>Args: <b>${vi.argc} celdas</b></span><span>Retorno: <b>${esc(e.return_type)} (${vi.retc} celdas)</b></span>
+      <span>Usado: <b>${vi.call_sites ?? 0} veces en ${vi.programs ?? 0} scripts</b></span>
+      <span>Confianza: <b class="${confClass(n.conf)}">${esc(n.conf)}</b></span>
+      ${vi.ref_gta5db ? `<span>GTA V: <b>${esc(vi.ref_gta5db)}</b></span>` : ""}
+      ${vi.ref_rdr3db ? `<span>RDR2: <b>${esc(vi.ref_rdr3db)}</b></span>` : ""}
+    </div>
+    ${vi.candidates && vi.candidates.length ? `<div class="row">Candidatos: <b>${esc(vi.candidates.map(c => typeof c === "string" ? c : JSON.stringify(c)).join(", "))}</b></div>` : ""}
+    ${params}
+    <pre>${esc(cppSig)}</pre>
+    ${n.inHpp ? "" : `<div class="row warn">No está en natives.hpp: se llama a mano con invoke&lt;&gt; y su RVA.</div>`}
+    <pre>${esc(exampleCall(n))}</pre>
+    <div class="btns">
+      <button data-copy="name">Copiar nombre</button>
+      <button data-copy="call">Copiar llamada</button>
+      <button data-copy="sig">Copiar firma C++</button>
+      <button data-copy="rva">Copiar RVA</button>
+      <button data-copy="link">Copiar enlace</button>
+    </div>`;
+  d.querySelector(".btns").onclick = ev => {
+    const what = ev.target.dataset.copy;
+    if (!what) return;
+    const text = { name: n.key, call: exampleCall(n), sig: cppSig, rva: vi.rva, link: location.href.split("#")[0] + "#" + encodeURIComponent(n.key) }[what];
+    navigator.clipboard.writeText(text).then(() => toast("Copiado: " + text.slice(0, 80)), () => toast("No se pudo copiar"));
+  };
+  line.after(d);
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+function openFromHash() {
+  const key = decodeURIComponent(location.hash.slice(1));
+  const n = BY_KEY.get(key);
+  if (!n) return;
+  const ns = NS.find(x => x.name === n.ns);
+  if (!ns || !ns.el) return;
+  openNs(ns);
+  const line = ns.list.querySelector(`.native[data-key="${CSS.escape(key)}"]`);
+  if (!line) return;
+  showDetail(line, n);
+  line.scrollIntoView({ block: "center" });
+}
+
+load();
+</script>
+</body>
+</html>

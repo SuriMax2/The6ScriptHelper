@@ -1,0 +1,18 @@
+{
+ "format": "openvi-catalog/1",
+ "platform": "Xbox",
+ "family": "0x06031D29",
+ "source": "pack/story000/story000.rpf/data/itemdatabase/catalog_sp.rpf/catalog_sp.#mt",
+ "count": 3,
+ "items": [
+  {"id": "0x51AAD076", "name": "DISCOVERABLE_CONSOLE_GAME_002", "named": true, "display": {"key": "0x51AAD076", "text": "Tenebrae Lux", "table": "idb_discoverable"}, "description": null,
+   "group": "0x06031D29", "category": "0x64A8F3D0", "asset": null, "asset64": "0x00000000", "components": [{"count": 0, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x6275720B", "name": "DISCOVERABLE_CONSOLE_GAME_001", "named": true, "display": {"key": "0x6275720B", "text": "Street Trash 3: DeZombifier", "table": "idb_discoverable"}, "description": null,
+   "group": "0x06031D29", "category": "0x64A8F3D0", "asset": null, "asset64": "0x00000000", "components": [{"count": 0, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x6FEB0CFA", "name": "DISCOVERABLE_CONSOLE_GAME_003", "named": true, "display": {"key": "0x6FEB0CFA", "text": "Time Jackers: Rewind", "table": "idb_discoverable"}, "description": null,
+   "group": "0x06031D29", "category": "0x64A8F3D0", "asset": null, "asset64": "0x00000000", "components": [{"count": 0, "id": "0xD7E2D44A"}],
+   "price": null}
+ ]
+}

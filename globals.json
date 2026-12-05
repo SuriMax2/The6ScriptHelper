@@ -1,0 +1,442 @@
+{
+ "Global_2E193303_0": {
+  "module": "0x2E193303",
+  "offset": 0,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_0",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_262",
+    "func_263",
+    "func_264",
+    "func_265",
+    "func_266",
+    "func_301"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_325"
+   ]
+  }
+ },
+ "Global_2E193303_104": {
+  "module": "0x2E193303",
+  "offset": 104,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_104",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  }
+ },
+ "Global_2E193303_112": {
+  "module": "0x2E193303",
+  "offset": 112,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_112",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  }
+ },
+ "Global_2E193303_120": {
+  "module": "0x2E193303",
+  "offset": 120,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_120",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_321"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_325"
+   ]
+  }
+ },
+ "Global_2E193303_128": {
+  "module": "0x2E193303",
+  "offset": 128,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_128",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_321"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_321"
+   ]
+  }
+ },
+ "Global_2E193303_16": {
+  "module": "0x2E193303",
+  "offset": 16,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_16",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_263"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_263"
+   ]
+  }
+ },
+ "Global_2E193303_24": {
+  "module": "0x2E193303",
+  "offset": 24,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_24",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_264"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_264"
+   ]
+  }
+ },
+ "Global_2E193303_32": {
+  "module": "0x2E193303",
+  "offset": 32,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_32",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_264"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_264"
+   ]
+  }
+ },
+ "Global_2E193303_40": {
+  "module": "0x2E193303",
+  "offset": 40,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_40",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_265"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_265"
+   ]
+  }
+ },
+ "Global_2E193303_48": {
+  "module": "0x2E193303",
+  "offset": 48,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_48",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_265"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_265"
+   ]
+  }
+ },
+ "Global_2E193303_56": {
+  "module": "0x2E193303",
+  "offset": 56,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_56",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_266",
+    "func_301"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_266",
+    "func_301"
+   ]
+  }
+ },
+ "Global_2E193303_64": {
+  "module": "0x2E193303",
+  "offset": 64,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_64",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_266",
+    "func_301"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_266",
+    "func_301"
+   ]
+  }
+ },
+ "Global_2E193303_72": {
+  "module": "0x2E193303",
+  "offset": 72,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_72",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_21",
+    "func_55"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_325"
+   ]
+  }
+ },
+ "Global_2E193303_8": {
+  "module": "0x2E193303",
+  "offset": 8,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_8",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_262"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_262"
+   ]
+  }
+ },
+ "Global_2E193303_80": {
+  "module": "0x2E193303",
+  "offset": 80,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_80",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_325"
+   ]
+  }
+ },
+ "Global_2E193303_88": {
+  "module": "0x2E193303",
+  "offset": 88,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_88",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  }
+ },
+ "Global_2E193303_96": {
+  "module": "0x2E193303",
+  "offset": 96,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_96",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_305"
+   ]
+  }
+ },
+ "Global_48391B87_224": {
+  "module": "0x48391B87",
+  "offset": 224,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_224",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_54",
+    "func_87",
+    "func_102",
+    "func_103",
+    "func_106",
+    "func_108",
+    "func_110",
+    "func_111",
+    "func_142",
+    "func_207",
+    "func_227",
+    "func_228",
+    "func_245",
+    "func_315",
+    "func_319",
+    "func_320"
+   ]
+  },
+  "written_by": {}
+ },
+ "Global_48391B87_448": {
+  "module": "0x48391B87",
+  "offset": 448,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_448",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_153",
+    "func_321"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_153",
+    "func_321"
+   ]
+  }
+ },
+ "Global_B63FE7D7_176": {
+  "module": "0xB63FE7D7",
+  "offset": 176,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_176",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_311",
+    "func_320"
+   ]
+  },
+  "written_by": {}
+ },
+ "Global_B63FE7D7_184": {
+  "module": "0xB63FE7D7",
+  "offset": 184,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_184",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_311",
+    "func_320"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_311",
+    "func_320"
+   ]
+  }
+ },
+ "Global_B63FE7D7_232": {
+  "module": "0xB63FE7D7",
+  "offset": 232,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_232",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_46",
+    "func_117",
+    "func_118",
+    "func_119",
+    "func_120",
+    "func_132",
+    "func_155",
+    "func_232",
+    "func_245",
+    "func_279",
+    "func_280",
+    "func_281",
+    "func_305",
+    "func_311",
+    "func_315",
+    "func_321"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_46"
+   ]
+  }
+ },
+ "Global_BAB1B2FB_144": {
+  "module": "0xBAB1B2FB",
+  "offset": 144,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_144",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_305",
+    "func_324"
+   ]
+  },
+  "written_by": {}
+ },
+ "Global_BAB1B2FB_148": {
+  "module": "0xBAB1B2FB",
+  "offset": 148,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_148",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_324"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_324"
+   ]
+  }
+ },
+ "Global_E435BF6C_768": {
+  "module": "0xE435BF6C",
+  "offset": 768,
+  "kind": "thread (module statics, a copy per script thread)",
+  "note": "inside the module's own script this variable prints as Local_768",
+  "read_by": {
+   "moneycardealership.c": [
+    "func_6",
+    "func_205",
+    "func_218",
+    "func_242"
+   ]
+  },
+  "written_by": {
+   "moneycardealership.c": [
+    "func_6",
+    "func_205",
+    "func_218",
+    "func_242"
+   ]
+  }
+ }
+}

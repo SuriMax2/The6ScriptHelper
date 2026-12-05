@@ -1,0 +1,30 @@
+{
+ "format": "openvi-catalog/1",
+ "platform": "Xbox",
+ "family": "0x8FF8269F",
+ "source": "pack/story000/story000.rpf/data/itemdatabase/catalog_sp.rpf/catalog_sp.#mt",
+ "count": 7,
+ "items": [
+  {"id": "0x114B229B", "name": "COUPON_KEYS_MODSHOP_TUTORIAL_ENGINE_RESTORE_50_PERCENT", "named": true, "display": null, "description": null,
+   "group": "0x8FF8269F", "category": "0xF870FA8D", "asset": null, "asset64": "0x00000000", "tags": [{"key": "0x7AFA56FA", "type": "0x42D03BDE"}], "components": [{"count": 1, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x5C299A4B", "name": "COUPON_KEYS_GUNSHOP_TUTORIAL_WEAPON_75", "named": true, "display": null, "description": null,
+   "group": "0x8FF8269F", "category": "0xF870FA8D", "asset": null, "asset64": "0x00000000", "tags": [{"key": "0x7AFA56FA", "type": "0x42D03BDE"}], "components": [{"count": 1, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x617BFD91", "name": "COUPON_KEYS_MODSHOP_TUTORIAL_PAINT_50_PERCENT", "named": true, "display": null, "description": null,
+   "group": "0x8FF8269F", "category": "0xF870FA8D", "asset": null, "asset64": "0x00000000", "tags": [{"key": "0x7AFA56FA", "type": "0x42D03BDE"}], "components": [{"count": 1, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x6C2352FF", "name": "COUPON_AMMO_BREACHING_DISCOUNT_50_PERCENT", "named": true, "display": null, "description": null,
+   "group": "0x8FF8269F", "category": "0xF870FA8D", "asset": null, "asset64": "0x00000000", "tags": [{"key": "0x7AFA56FA", "type": "0x42D03BDE"}], "components": [{"count": 5, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x725E9683", "name": "COUPON_KEYS_MOD_SHOP_TUTORIAL_001", "named": true, "display": null, "description": null,
+   "group": "0x8FF8269F", "category": "0xF870FA8D", "asset": null, "asset64": "0x00000000", "tags": [{"key": "0x7AFA56FA", "type": "0x42D03BDE"}], "components": [{"count": 2, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0x8128E129", "name": "COUPON_KEYS_MODSHOP_TUTORIAL_PAINT_FINISH_DISCOUNT_001", "named": true, "display": null, "description": null,
+   "group": "0x8FF8269F", "category": "0xF870FA8D", "asset": null, "asset64": "0x00000000", "components": [{"count": 1, "id": "0xD7E2D44A"}],
+   "price": null},
+  {"id": "0xAC012F8A", "name": "COUPON_KEYS_GUNSHOP_TUTORIAL_WEAPON_MOD_75", "named": true, "display": null, "description": null,
+   "group": "0x8FF8269F", "category": "0xF870FA8D", "asset": null, "asset64": "0x00000000", "tags": [{"key": "0x7AFA56FA", "type": "0x42D03BDE"}], "components": [{"count": 1, "id": "0xD7E2D44A"}],
+   "price": null}
+ ]
+}

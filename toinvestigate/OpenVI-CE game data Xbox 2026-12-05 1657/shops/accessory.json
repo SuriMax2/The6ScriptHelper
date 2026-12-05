@@ -1,0 +1,12 @@
+{
+ "format": "openvi-catalog/1",
+ "platform": "Xbox",
+ "family": {"hash": "0xE1F87ABA", "name": "accessory"},
+ "source": "pack/story000/story000.rpf/data/itemdatabase/catalog_sp.rpf/catalog_sp.#mt",
+ "count": 1,
+ "items": [
+  {"id": "0x35672C17", "name": "ACCESSORY_PHONECASE_BEIGE_001", "named": true, "display": null, "description": null,
+   "group": {"hash": "0xE1F87ABA", "name": "accessory"}, "category": "0x4A2EAC68", "asset": null, "asset64": "0x00000000", "components": [{"count": 0, "id": "0xD7E2D44A"}],
+   "price": null}
+ ]
+}

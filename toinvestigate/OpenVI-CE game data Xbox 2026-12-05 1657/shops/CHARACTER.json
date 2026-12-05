@@ -1,0 +1,12 @@
+{
+ "format": "openvi-catalog/1",
+ "platform": "Xbox",
+ "family": {"hash": "0x4F31C2D3", "name": "CHARACTER"},
+ "source": "pack/story000/story000.rpf/data/itemdatabase/catalog_sp.rpf/catalog_sp.#mt",
+ "count": 1,
+ "items": [
+  {"id": "0x4F31C2D3", "name": "CHARACTER", "named": true, "display": null, "description": null,
+   "group": {"hash": "0x4F31C2D3", "name": "CHARACTER"}, "category": "0x57D323C8", "asset": null, "asset64": "0x00000000", "flags": ["0x480B1ED3"], "components": [{"count": 1, "id": "0xDEA71BFA"}, {"count": 1, "id": "0xD07C7F8D"}, {"count": 1, "id": "0x07C13E5F"}, {"count": 1, "id": "0xF20BC2C3"}],
+   "price": null}
+ ]
+}
