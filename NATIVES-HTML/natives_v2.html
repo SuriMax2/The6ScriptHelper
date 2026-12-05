@@ -108,9 +108,9 @@
 
   <div id="loading"><div class="spin"></div><span>Loading</span></div>
   <div id="loadhelp" hidden>
-    <p>El navegador no dejó leer <code>natives_1794606036.json</code> (Chrome y Edge bloquean archivos locales) y no está
-      <code>natives_1794606036.js</code> al lado. Regenera con <code>python tools/gen_natives.py</code>, o arrastra aquí el JSON.</p>
-    <button id="pick">Elegir el JSON…</button><input id="file" type="file" accept=".json,application/json" hidden>
+    <p>The browser could not read <code>../natives.json</code> (Chrome and Edge block local files).
+      Open this page from The6ScriptHelper (it serves it over HTTP), or drop <code>natives.json</code> here.</p>
+    <button id="pick">Choose natives.json…</button><input id="file" type="file" accept=".json,application/json" hidden>
   </div>
   <div id="empty">Ningún native coincide con la búsqueda.</div>
   <ul id="namespaces"></ul>
@@ -123,8 +123,8 @@
 
 <script>
 "use strict";
-const JSON_FILE = "natives_1794606036.json";
-const JS_FILE = "natives_1794606036.js";
+const JSON_FILE = "../natives.json";
+const JS_FILE = "../natives.js";
 
 // --- Reglas de tools/gen_natives.py (para saber que esta en natives.hpp y su firma C++) ---------------
 const SKIP_CONF = new Set(["unnamed", "guide-order-conflict", "verified-deny"]);

@@ -73,10 +73,9 @@
 <div id="loader"><div class="box">
   <div id="loadMsg">Cargando la NativeDB…</div>
   <div id="loadHelp" hidden>
-    <p class="note">El navegador no dejó leer el JSON (Chrome y Edge bloquean archivos locales) y no está
-      <code>natives_1794606036.js</code> al lado. Regenera con <code>python tools/gen_natives.py</code>, o arrastra aquí
-      <code>natives_1794606036.json</code>.</p>
-    <button id="pick">Elegir el JSON…</button>
+    <p class="note">The browser could not read <code>../natives.json</code> (Chrome and Edge block local files).
+      Open this page from The6ScriptHelper (it serves it over HTTP), or drop <code>natives.json</code> here.</p>
+    <button id="pick">Choose natives.json…</button>
     <input id="file" type="file" accept=".json,application/json" hidden>
   </div>
 </div></div>
@@ -112,8 +111,8 @@
 
 <script>
 "use strict";
-const JSON_FILE = "natives_1794606036.json";
-const JS_FILE = "natives_1794606036.js";
+const JSON_FILE = "../natives.json";
+const JS_FILE = "../natives.js";
 const PAGE = 200;
 
 // --- Mismas reglas que tools/gen_natives.py -----------------------------------------------------------

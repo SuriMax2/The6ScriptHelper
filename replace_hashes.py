@@ -16,16 +16,16 @@ How each JSON entry is identified (any object, at any depth):
       MurmurHash3_x64_128(name)[h1]      64-bit (RAGE 9: vehicle, ped, weapon, object models...)
   - An entry with a hash but no name gets a label  <category>_<HASH>,
     e.g.  animation_0x1234ABCD,  blip_0x57EED1A2.
+  - data/custom_<category>.json: your own imports (Tools → Import hashes...); they win over the other JSON files.
   - data/hashes_extra.txt (optional): hand-written pairs, one per line, with top priority:
         0x833F7939ECB6A4E3  rhino  vehicle
-    Use it for names that are not in any JSON.
 
 Constants are recognised in hex (0x...) and decimal (signed or unsigned).
 Hex with more than 8 digits or decimals outside 32 bits are looked up as 64-bit hashes; the rest as 32-bit.
 Comments, strings and small values (|v| < 65536) are skipped to avoid false positives.
 
 Usage:
-    python replace_hashes.py [folder]            # every .c in the folder
+    python replace_hashes.py [scripts_folder]    # every .c in scripts/ (backups go to scripts/bak/)
     python replace_hashes.py --no-comment
     python replace_hashes.py --restore           # put the .c files back as saved in .hashbak
     python replace_hashes.py --lang es           # messages in another language
@@ -38,6 +38,8 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import paths
+
 try:
     import i18n
     from i18n import tr
@@ -49,7 +51,7 @@ except ImportError:  # standalone use without i18n.py
 
 HERE = Path(__file__).resolve().parent
 M32, M64 = 0xFFFFFFFF, (1 << 64) - 1
-BACKUP_SUFFIX = ".hashbak"
+BACKUP_SUFFIX = paths.HASHES_BAK
 
 ID_KEYS = ("hash", "hash64", "hash32", "id", "nameHash", "name_hash", "joaat", "joaat_hex", "joaat_signed")
 NAME_KEYS = ("name", "tag", "modelName", "gameName", "displayName")
@@ -164,8 +166,20 @@ def ids_of(x):
     return [r] if r else []
 
 
+CUSTOM_PREFIX = "custom_"
+
+
 def category_of(stem):
+    if stem.startswith(CUSTOM_PREFIX):
+        stem = stem[len(CUSTOM_PREFIX):] or "custom"
     return SINGULAR.get(stem, stem)
+
+
+def _file_order(p):
+    """custom_*.json first (the user's own imports win), then PRIORITY, then alphabetical."""
+    if p.stem.startswith(CUSTOM_PREFIX):
+        return (0, 0, p.stem)
+    return (1, PRIORITY.index(p.stem) if p.stem in PRIORITY else len(PRIORITY), p.stem)
 
 
 class HashTable:
@@ -227,8 +241,7 @@ def load_extra(data_dir: Path, table, log=print):
 def build_table(data_dir: Path, use_joaat=True, include_unnamed=True, log=print) -> HashTable:
     table = HashTable()
     load_extra(data_dir, table, log)
-    files = sorted(data_dir.glob("*.json"),
-                   key=lambda p: (PRIORITY.index(p.stem) if p.stem in PRIORITY else len(PRIORITY), p.stem))
+    files = sorted(data_dir.glob("*.json"), key=_file_order)
     for p in files:
         if p.stem == "unnamed" and not include_unnamed:
             continue
@@ -332,23 +345,22 @@ def _replace_segment(line, a, b, table, with_comment, stats):
     return "".join(res)
 
 
-def process_file(path: Path, table, with_comment=True, backup=True):
+def process_file(path: Path, table, with_comment=True, backup=True, root=None):
     text = path.read_text(encoding="utf-8", errors="surrogateescape")
     stats = {"total": 0, "cat": Counter(), "names": Counter()}
     new = "\n".join(replace_in_line(ln, table, with_comment, stats) for ln in text.split("\n"))
     if stats["total"]:
         if backup:
-            bak = path.with_name(path.name + BACKUP_SUFFIX)
-            if not bak.exists():
-                shutil.copy2(path, bak)
+            paths.make_backup(path, root or path.parent, BACKUP_SUFFIX)
         path.write_text(new, encoding="utf-8", errors="surrogateescape", newline="")
     return stats
 
 
 def run(root: Path, with_comment=True, use_joaat=True, include_unnamed=True, files=None,
-        log=print, progress=None):
+        log=print, progress=None, data_dir=None):
     """Runs the whole process. progress(i, n, name) is called per file. Returns the summary (text)."""
-    data_dir = root / "data"
+    root = Path(root)
+    data_dir = Path(data_dir) if data_dir else paths.data_dir(root)
     if not data_dir.is_dir():
         raise FileNotFoundError(tr("Folder {path} does not exist", path=data_dir))
     log(tr("Reading data/*.json ..."))
@@ -356,14 +368,14 @@ def run(root: Path, with_comment=True, use_joaat=True, include_unnamed=True, fil
     log(tr("Table: {a} 32-bit hashes, {b} 64-bit hashes ({c} repeated with another name; "
            "the highest-priority JSON wins)", a=f"{len(table.t[32]):,}", b=f"{len(table.t[64]):,}",
            c=f"{sum(table.collisions.values()):,}"))
-    files = files or sorted(p for p in root.rglob("*.c") if p.is_file() and data_dir not in p.parents)
+    files = files or paths.iter_scripts(root)
     total = Counter()
     names = Counter()
     lines = []
     for i, f in enumerate(files):
         if progress:
             progress(i, len(files), f.name)
-        st = process_file(f, table, with_comment)
+        st = process_file(f, table, with_comment, root=root)
         total.update(st["cat"])
         names.update(st["names"])
         lines.append("  " + tr("{file}: {n} replacements", file=f.name, n=st['total']))
@@ -380,21 +392,15 @@ def run(root: Path, with_comment=True, use_joaat=True, include_unnamed=True, fil
     return report
 
 
-def restore(root: Path, log=print):
-    n = 0
-    for bak in sorted(root.rglob("*.c" + BACKUP_SUFFIX)):
-        target = bak.with_name(bak.name[: -len(BACKUP_SUFFIX)])
-        shutil.copy2(bak, target)
-        log("  " + tr("restored {file}", file=target.name))
-        n += 1
-    return n
+def restore(root: Path, log=print, suffix=BACKUP_SUFFIX):
+    return paths.restore(root, suffix, log=lambda s: log("  " + tr("restored {file}", file=s.strip())))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     if i18n:
         i18n.init_from_env()
-    ap.add_argument("folder", nargs="?", default=str(HERE))
+    ap.add_argument("folder", nargs="?", default=str(paths.SCRIPTS))
     ap.add_argument("--no-comment", "--sin-comentario", dest="no_comment", action="store_true",
                     help=tr("do not keep the original hash as a /*comment*/"))
     ap.add_argument("--no-joaat", "--sin-joaat", dest="no_joaat", action="store_true",

@@ -4,6 +4,7 @@
 *.c.hashbak
 *.bak
 *.hashbak
+scripts/bak/
 # reports generated from the user's scripts
 hash_replacements_report.txt
 natives_missing.txt

@@ -2,7 +2,7 @@
 """
 The6ScriptHelper - function explorer for decompiled OpenVI-CE .c scripts.
 
-    python func_explorer.py [folder] [--lang en|es|...]
+    python func_explorer.py [scripts_folder] [--lang en|es|...]      (default: ./scripts)
 
 - Left: the folder's .c files and the function list of the open file (with search).
 - Right, "Explorer" tab: recursive call tree of the root function ("What it calls" or
@@ -11,7 +11,9 @@ The6ScriptHelper - function explorer for decompiled OpenVI-CE .c scripts.
 - Right, "Natives" / "Natives V2" tabs: the NATIVES-HTML pages rendered by an embedded
   Microsoft Edge (app mode), served by a local HTTP server.
 - Notes panel: per-script notes stored in notes/ (never inside the .c files).
-- Tools: replace hashes with names from data/*.json (joaat 32-bit + MurmurHash3 64-bit).
+- Tools: natives -> names (natives.json), hashes -> names (data/*.json, joaat 32-bit + MurmurHash3 64-bit),
+  import hashes from any pasted JSON / TXT / CSV. Scripts live in scripts/, backups in scripts/bak/.
+- Right click in the tree, the function list or the code panel: raw-text line, call sites, copy, notes...
 
 Shortcuts:
   Double click / Enter in the tree -> make that node the root
@@ -19,6 +21,7 @@ Shortcuts:
   Ctrl+Click in the raw text -> explore the function under the cursor
   Alt+Left / Alt+Right -> back / forward
   Ctrl+F -> find in raw text,  Ctrl+G -> go to function,  F2 -> line note
+  Ctrl+R in the tree -> show the selected node in the raw text
 """
 import base64
 import bisect
@@ -43,11 +46,11 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 import i18n
+import paths
 from i18n import APP_NAME, tr
 
-HERE = Path(__file__).resolve().parent
-NATIVES_JSON = "natives_1794606036.json"
-NATIVES_HTML_DIR = "NATIVES-HTML"
+HERE = paths.PROJECT
+NATIVES_HTML_DIR = paths.NATIVES_HTML.name
 WEB_PAGES = [("normal", "natives.html", "  Natives  "), ("v2", "natives_v2.html", "  Natives V2  ")]
 
 # ----------------------------------------------------------------------------- parsing
@@ -198,7 +201,7 @@ class Workspace:
         self.scripts = {}
         self.natives = NativeDB(Path("/nonexistent"))
         self._globals = {}
-        self.files = sorted(p for p in self.root.rglob("*.c") if p.is_file())
+        self.files = paths.iter_scripts(self.root)
         self.hash_to_path = {}
         for p in self.files:
             try:
@@ -275,6 +278,7 @@ def setup_text_tags(t: tk.Text):
     t.tag_configure("noted", background="#1f3d2b")
     t.tag_raise("hl", "noted")
     t.tag_configure("found", background="#6b5a12", foreground="#ffffff")
+    t.tag_configure("jump", background="#2d4f7c")
     t.tag_raise("str")
     t.tag_raise("comment")
     t.tag_raise("sel")
@@ -486,7 +490,8 @@ class WebTab(ttk.Frame):
     # -- lifecycle
     def url(self, native=None):
         base = self.app.web_base_url()
-        return base and (base + self.page + ("#" + urllib.parse.quote(native, safe=":") if native else ""))
+        return base and (base + urllib.parse.quote(NATIVES_HTML_DIR) + "/" + self.page
+                         + ("#" + urllib.parse.quote(native, safe=":") if native else ""))
 
     def ensure_started(self, native=None):
         if self.state in ("starting", "ready"):
@@ -614,9 +619,9 @@ class WebTab(ttk.Frame):
 class NotesStore:
     """Per-script notes, stored separately in <folder>/notes/<script>.notes.json (never in the .c)."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, notes_dir=None):
         self.root = Path(root)
-        self.dir = self.root / "notes"
+        self.dir = Path(notes_dir) if notes_dir else self.root / "notes"
         self.cache = {}
 
     def file(self, script):
@@ -835,6 +840,174 @@ class NotesPanel(ttk.Frame):
             self.app.goto_raw_line(int(iid[2:]))
 
 
+# ----------------------------------------------------------------------------- import hashes
+class ImportDialog(tk.Toplevel):
+    """Paste or load any JSON / TXT / CSV / XML / enum list and turn it into hash -> name pairs
+    saved as data/custom_<category>.json (read by the Hashes → names tool)."""
+    MAX_ROWS = 5000
+
+    def __init__(self, app):
+        super().__init__(app)
+        import hash_import as hi
+        self.hi, self.app = hi, app
+        self.entries, self.stats = [], {}
+        self._job = None
+        self.title(tr("Import hashes"))
+        self.configure(bg=BG2)
+        self.geometry("1150x780")
+        self.transient(app)
+        ttk.Label(self, text=tr("Import hashes"), style="H.TLabel").pack(fill="x", padx=6, pady=(6, 0))
+        ttk.Label(self, wraplength=1100, justify="left", padding=(10, 2), text=tr(
+            "Paste anything below or load a file: JSON of any shape, TXT, CSV/TSV, XML, C enums, "
+            "\"name = 0x...\" lines or just a list of names. Pairs are detected automatically and every name "
+            "is checked against joaat (32-bit) and MurmurHash3 (64-bit). The result is saved as "
+            "data/custom_<category>.json, which the Hashes → names tool reads first.")).pack(fill="x")
+
+        bar = ttk.Frame(self, padding=(10, 4))
+        bar.pack(fill="x")
+        ttk.Button(bar, text=tr("Load file..."), command=self.load_file).pack(side="left", padx=2)
+        ttk.Button(bar, text=tr("Paste from clipboard"), command=self.paste).pack(side="left", padx=2)
+        ttk.Button(bar, text=tr("Clear"), command=self.clear).pack(side="left", padx=2)
+        ttk.Label(bar, text="   " + tr("Category:")).pack(side="left")
+        self.cat = ttk.Combobox(bar, width=18, values=self._categories())
+        self.cat.set("custom")
+        self.cat.pack(side="left", padx=4)
+        self.compute = tk.BooleanVar(value=True)
+        ttk.Checkbutton(bar, text=tr("Also map the joaat / MurmurHash3 of each name"),
+                        variable=self.compute).pack(side="left", padx=8)
+        ttk.Button(bar, text=tr("Analyze") + "  ▶", command=self.reparse).pack(side="right", padx=2)
+
+        pw = ttk.PanedWindow(self, orient="vertical")
+        pw.pack(fill="both", expand=True, padx=10)
+        sf = ttk.Frame(pw)
+        pw.add(sf, weight=2)
+        self.src = tk.Text(sf, wrap="none", bg=BG, fg=FG, insertbackground=FG, selectbackground=SEL,
+                           font=CODE_FONT, relief="flat", undo=True, padx=6, pady=4)
+        vs = ttk.Scrollbar(sf, orient="vertical", command=self.src.yview)
+        hs = ttk.Scrollbar(sf, orient="horizontal", command=self.src.xview)
+        self.src.configure(yscrollcommand=vs.set, xscrollcommand=hs.set)
+        self.src.grid(row=0, column=0, sticky="nsew")
+        vs.grid(row=0, column=1, sticky="ns")
+        hs.grid(row=1, column=0, sticky="ew")
+        sf.rowconfigure(0, weight=1)
+        sf.columnconfigure(0, weight=1)
+        self.src.bind("<<Modified>>", self._modified)
+
+        tf = ttk.Frame(pw)
+        pw.add(tf, weight=3)
+        fr, self.tv = make_tree(tf, ("given", "joaat", "murmur", "status", "cat"))
+        fr.pack(fill="both", expand=True)
+        for col, txt, w in (("#0", tr("Name"), 260), ("given", tr("Given hash(es)"), 260),
+                            ("joaat", "joaat (32)", 100), ("murmur", "MurmurHash3 (64)", 160),
+                            ("status", tr("Status"), 90), ("cat", tr("Category"), 110)):
+            self.tv.heading(col, text=txt, anchor="w")
+            self.tv.column(col, width=w, stretch=col in ("#0", "given"), anchor="w")
+        self.tv.tag_configure("verified", foreground="#98c379")
+        self.tv.tag_configure("given", foreground="#e5c07b")
+        self.tv.tag_configure("computed", foreground=FG_DIM)
+
+        self.summary = ttk.Label(self, text="", style="Dim.TLabel", padding=(10, 4))
+        self.summary.pack(fill="x")
+        btns = ttk.Frame(self, padding=(10, 0, 10, 10))
+        btns.pack(fill="x")
+        ttk.Button(btns, text=tr("Close"), command=self.destroy).pack(side="right", padx=2)
+        ttk.Button(btns, text=tr("Save and replace in scripts"), command=lambda: self.save(apply=True)).pack(side="right", padx=2)
+        ttk.Button(btns, text=tr("Save to data/"), command=self.save).pack(side="right", padx=2)
+        ttk.Button(btns, text=tr("Open data folder"),
+                   command=lambda: app.open_in_os(paths.data_dir(app.ws.root))).pack(side="left", padx=2)
+
+    def _data_dir(self):
+        return paths.data_dir(self.app.ws.root if self.app.ws else None)
+
+    def _categories(self):
+        import replace_hashes as rh
+        cats = {rh.category_of(p.stem) for p in self._data_dir().glob("*.json")}
+        return ["custom"] + sorted(cats - {"custom"})
+
+    def _modified(self, _e=None):
+        if not self.src.edit_modified():
+            return
+        self.src.edit_modified(False)
+        if self._job:
+            self.after_cancel(self._job)
+        if len(self.src.get("1.0", "end-1c")) < 300_000:
+            self._job = self.after(450, self.reparse)
+        else:
+            self.summary.config(text=tr("Large input: press Analyze"))
+
+    def clear(self):
+        self.src.delete("1.0", "end")
+        self.reparse()
+
+    def load_file(self):
+        p = filedialog.askopenfilename(parent=self, initialdir=str(self._data_dir()), filetypes=[
+            (tr("Supported files"), "*.json *.txt *.csv *.tsv *.xml *.meta *.ini *.h *.hpp *.c *.cs *.lua *.md *.log"),
+            (tr("All files"), "*.*")])
+        if not p:
+            return
+        self.src.delete("1.0", "end")
+        self.src.insert("1.0", self.hi.read_any_file(p))
+        if self.cat.get() in ("", "custom"):
+            self.cat.set(self.hi.safe_category(Path(p).stem))
+        self.reparse()
+
+    def paste(self):
+        try:
+            text = self.clipboard_get()
+        except tk.TclError:
+            return
+        self.src.insert("end", ("\n" if self.src.get("1.0", "end-1c") else "") + text)
+        self.reparse()
+
+    def _cat_for(self, e):
+        c = self.cat.get().strip()
+        return self.hi.safe_category(c if c and c != "custom" else (e.category or "custom"))
+
+    def reparse(self):
+        self._job = None
+        text = self.src.get("1.0", "end-1c")
+        self.config(cursor="watch")
+        self.update_idletasks()
+        try:
+            self.entries, st = self.hi.parse(text, "", compute=True)
+        finally:
+            self.config(cursor="")
+        self.stats = st
+        tv = self.tv
+        tv.delete(*tv.get_children())
+        for i, e in enumerate(self.entries[:self.MAX_ROWS]):
+            given = ", ".join(f"0x{v:0{16 if b == 64 else 8}X}" for v, b in e.given)
+            tv.insert("", "end", iid=str(i), text=e.name, tags=(e.status,),
+                      values=(given, f"0x{e.joaat:08X}", f"0x{e.murmur:016X}", tr(e.status), self._cat_for(e)))
+        more = len(self.entries) - self.MAX_ROWS
+        self.summary.config(text=tr("{total} entries ({fmt}): {v} verified, {g} given, {c} computed from the name, "
+                                    "{d} duplicates", total=st.get("total", 0), fmt=st.get("format", "?"),
+                                    v=st.get("verified", 0), g=st.get("given", 0), c=st.get("computed", 0),
+                                    d=st.get("duplicates", 0))
+                            + (f"   (+{more})" if more > 0 else ""))
+
+    def save(self, apply=False):
+        if self._job:
+            self.reparse()
+        if not self.entries:
+            messagebox.showinfo(tr("Import hashes"), tr("Nothing to save: no name/hash pairs were found."), parent=self)
+            return
+        groups = {}
+        for e in self.entries:
+            groups.setdefault(self._cat_for(e), []).append(e)
+        msgs = []
+        for cat, es in sorted(groups.items()):
+            p, added, total = self.hi.save(es, self._data_dir(), cat, compute=self.compute.get())
+            msgs.append(tr("{file}: {added} new, {total} in total", file=p.name, added=added, total=total))
+        self.app.status("; ".join(msgs))
+        self.cat.configure(values=self._categories())
+        if apply:
+            self.destroy()
+            self.app.open_hash_tool(autostart=True)
+        else:
+            messagebox.showinfo(tr("Import hashes"), "\n".join(msgs), parent=self)
+
+
 # ----------------------------------------------------------------------------- app
 class App(tk.Tk):
     def __init__(self, root_dir: Path):
@@ -898,8 +1071,17 @@ class App(tk.Tk):
         fm.add_command(label=tr("Exit"), command=self.destroy)
         menu.add_cascade(label=tr("File"), menu=fm)
         hm = tk.Menu(menu, tearoff=0)
+        hm.add_command(label=tr("Natives → names (natives.json)..."), command=self.open_natives_tool)
         hm.add_command(label=tr("Hashes → names (data/*.json)..."), command=self.open_hash_tool)
-        hm.add_command(label=tr("Restore scripts from .hashbak"), command=self.restore_hashes)
+        hm.add_command(label=tr("Import hashes (paste JSON / TXT / CSV)..."), command=self.open_import_tool)
+        hm.add_separator()
+        hm.add_command(label=tr("Restore scripts from .hashbak"),
+                       command=lambda: self.restore_backups(paths.HASHES_BAK))
+        hm.add_command(label=tr("Restore original scripts from .bak (before natives)"),
+                       command=lambda: self.restore_backups(paths.NATIVES_BAK))
+        hm.add_separator()
+        hm.add_command(label=tr("Open scripts folder"), command=lambda: self.open_in_os(self.ws.root))
+        hm.add_command(label=tr("Open data folder"), command=lambda: self.open_in_os(paths.data_dir(self.ws.root)))
         menu.add_cascade(label=tr("Tools"), menu=hm)
         lm = tk.Menu(menu, tearoff=0)
         self.lang_var = tk.StringVar(value=i18n.current())
@@ -937,7 +1119,9 @@ class App(tk.Tk):
         ttk.Button(tb, text=tr("Expand 3 levels"), command=lambda: self.expand_levels(3)).pack(side="left", padx=(12, 2))
         ttk.Button(tb, text=tr("Collapse"), command=self.collapse_all).pack(side="left", padx=2)
         ttk.Button(tb, text=tr("📝 Notes"), command=self.toggle_notes).pack(side="left", padx=(12, 2))
+        ttk.Button(tb, text=tr("⚙ Natives → names"), command=self.open_natives_tool).pack(side="left", padx=2)
         ttk.Button(tb, text=tr("# Hashes → names"), command=self.open_hash_tool).pack(side="left", padx=2)
+        ttk.Button(tb, text=tr("＋ Import hashes"), command=self.open_import_tool).pack(side="left", padx=2)
         self.crumb = ttk.Label(tb, text="", style="Dim.TLabel")
         self.crumb.pack(side="right")
 
@@ -981,6 +1165,7 @@ class App(tk.Tk):
                                 anchor="w" if col in ("#0", "ret") else "e")
         self.func_tv.tag_configure("root", foreground="#e5c07b")
         self.func_tv.bind("<<TreeviewSelect>>", self.on_func_select)
+        self.func_tv.bind("<Button-3>", self.on_func_menu)
         self._sort = ("#0", False)
 
         # ---- right
@@ -1009,6 +1194,9 @@ class App(tk.Tk):
         self.tree.bind("<<TreeviewSelect>>", self.on_tree_select)
         self.tree.bind("<Double-1>", self.on_tree_dive)
         self.tree.bind("<Return>", self.on_tree_dive)
+        self.tree.bind("<Button-3>", self.on_tree_menu)
+        self.tree.bind("<Control-r>", lambda e: self.tree_to_raw())
+        self.ctx_menu = tk.Menu(self, tearoff=0)
 
         det = ttk.PanedWindow(exp, orient="horizontal")
         exp.add(det, weight=2)
@@ -1042,6 +1230,7 @@ class App(tk.Tk):
             self.code.tag_bind(tg, "<Enter>", lambda e: self.code.config(cursor="hand2"))
             self.code.tag_bind(tg, "<Leave>", lambda e: self.code.config(cursor=""))
         self.code_script = None
+        self.code.bind("<Button-3>", self.on_code_menu)
 
         rawf = ttk.Frame(self.nb)
         self.nb.add(rawf, text=f"  {tr('Raw text')}  ")
@@ -1099,18 +1288,14 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ web
     @property
     def web_dir(self):
-        for base in ([self.ws.root] if self.ws else []) + [HERE]:
-            d = base / NATIVES_HTML_DIR
-            if d.is_dir():
-                return d
-        return None
+        return paths.NATIVES_HTML if paths.NATIVES_HTML.is_dir() else None
 
     def web_base_url(self):
         if self._http is None:
             d = self.web_dir
             if not d:
                 return None
-            self._http = start_http_server(d)
+            self._http = start_http_server(d.parent)      # pages read ../natives.json
         return f"http://127.0.0.1:{self._http.server_address[1]}/"
 
     def on_tab_changed(self, _e=None):
@@ -1157,6 +1342,8 @@ class App(tk.Tk):
 
     def goto_raw_line(self, line):
         self.nb.select(1)
+        self.raw.tag_remove("jump", "1.0", "end")
+        self.raw.tag_add("jump", f"{line}.0", f"{line}.end+1c")
         self.raw.mark_set("insert", f"{line}.0")
         self.raw.see(f"{line}.0")
         self.raw.yview_scroll(-5, "units")
@@ -1185,13 +1372,12 @@ class App(tk.Tk):
         tab.goto_native(name)
 
     # ------------------------------------------------------------------ hash -> name tool
-    def _hash_module(self):
+    def _module(self, name):
         try:
-            import replace_hashes
-            return replace_hashes
+            return __import__(name)
         except ImportError:
-            messagebox.showerror(tr("replace_hashes.py is missing"),
-                                 tr("replace_hashes.py was not found next to {file}.", file=Path(__file__).name))
+            messagebox.showerror(tr("{file} is missing", file=name + ".py"),
+                                 tr("{file} was not found next to {app}.", file=name + ".py", app=Path(__file__).name))
             return None
 
     def reload_scripts(self):
@@ -1205,37 +1391,23 @@ class App(tk.Tk):
         else:
             self.on_file_select()
 
-    def open_hash_tool(self):
-        rh = self._hash_module()
-        if not rh or not self.ws:
-            return
-        root = self.ws.root
-        if not (root / "data").is_dir():
-            messagebox.showerror(tr("No data folder"), tr("{path} does not exist", path=root / 'data'))
-            return
+    def run_tool_dialog(self, title, heading, description, options, runner, autostart=False):
+        """Generic tool window: checkboxes, Run, progress bar and log.
+        runner(values, log, progress) runs in a worker thread and returns the summary text."""
         dlg = tk.Toplevel(self)
-        dlg.title(tr("Hashes → names"))
+        dlg.title(title)
         dlg.configure(bg=BG2)
         dlg.geometry("780x600")
         dlg.transient(self)
-        ttk.Label(dlg, text=tr("Replace hashes with names"), style="H.TLabel").pack(fill="x", padx=6, pady=(6, 0))
-        ttk.Label(dlg, wraplength=740, justify="left", padding=(10, 4), text=tr(
-            "Searches every .c file in the folder for constants (hex or int, signed or unsigned) that match "
-            "an entry of data/*.json and replaces them with its name. Entries without a name are written as "
-            "<category>_<HASH> (e.g. animation_0x1234ABCD). Files are modified on disk; the first time a "
-            ".hashbak copy of each one is saved (Tools → Restore to undo)."
-        )).pack(fill="x")
-        v_comment = tk.BooleanVar(value=True)
-        v_joaat = tk.BooleanVar(value=True)
-        v_unnamed = tk.BooleanVar(value=True)
-        opts = ttk.Frame(dlg, padding=(10, 2))
-        opts.pack(fill="x")
-        ttk.Checkbutton(opts, text=tr("Keep the original hash as a comment:  brigade /*0x5A9EC131*/"),
-                        variable=v_comment).pack(anchor="w")
-        ttk.Checkbutton(opts, text=tr("Compute the name hashes: joaat (32-bit) and MurmurHash3 (64-bit)"),
-                        variable=v_joaat).pack(anchor="w")
-        ttk.Checkbutton(opts, text=tr("Include data/unnamed.json (entries without a name → unnamed_<HASH>)"),
-                        variable=v_unnamed).pack(anchor="w")
+        ttk.Label(dlg, text=heading, style="H.TLabel").pack(fill="x", padx=6, pady=(6, 0))
+        ttk.Label(dlg, wraplength=740, justify="left", padding=(10, 4), text=description).pack(fill="x")
+        vars_ = []
+        of = ttk.Frame(dlg, padding=(10, 2))
+        of.pack(fill="x")
+        for label, default in options:
+            v = tk.BooleanVar(value=default)
+            vars_.append(v)
+            ttk.Checkbutton(of, text=label, variable=v).pack(anchor="w")
         pb = ttk.Progressbar(dlg, mode="determinate")
         pb.pack(fill="x", padx=10, pady=(8, 2))
         plabel = ttk.Label(dlg, text="", style="Dim.TLabel", padding=(10, 0))
@@ -1247,10 +1419,12 @@ class App(tk.Tk):
         run_btn = ttk.Button(btns, text=tr("Run"))
         run_btn.pack(side="right", padx=2)
         ttk.Button(btns, text=tr("Close"), command=dlg.destroy).pack(side="right", padx=2)
+        ttk.Button(btns, text=tr("Open scripts folder"),
+                   command=lambda: self.open_in_os(self.ws.root)).pack(side="left", padx=2)
 
-        def write(s):
+        def write(text):
             out.configure(state="normal")
-            out.insert("end", s + "\n")
+            out.insert("end", text + "\n")
             out.see("end")
             out.configure(state="disabled")
 
@@ -1262,12 +1436,11 @@ class App(tk.Tk):
             def progress(i, n, f):
                 prog.update(i=i, n=max(n, 1), f=f)
 
-            # Tk variables can only be read on the main thread
-            opts_ = (v_comment.get(), v_joaat.get(), v_unnamed.get())
+            values = [v.get() for v in vars_]       # Tk variables can only be read on the main thread
 
             def work():
                 try:
-                    box["r"] = rh.run(root, *opts_, log=logs.append, progress=progress)
+                    box["r"] = runner(values, logs.append, progress)
                 except Exception as e:  # noqa
                     box["e"] = e
             th = threading.Thread(target=work, daemon=True)
@@ -1288,28 +1461,286 @@ class App(tk.Tk):
                     run_btn.state(["!disabled"])
                     return
                 write("\n" + box["r"])
-                write("\n" + tr("Report saved to {path}", path=root / 'hash_replacements_report.txt'))
                 plabel.config(text=tr("Done"))
-                self.status(tr("Hashes replaced; reloading scripts…"))
+                self.status(tr("Scripts updated; reloading…"))
                 self.reload_scripts()
             poll()
         run_btn.configure(command=start)
+        if autostart:
+            dlg.after(300, start)
+        return dlg
 
-    def restore_hashes(self):
-        rh = self._hash_module()
+    def open_natives_tool(self):
+        rn = self._module("replace_natives")
+        if not rn or not self.ws:
+            return
+        root = self.ws.root
+        njson = paths.natives_json(root)
+        if not njson.is_file():
+            messagebox.showerror(tr("Natives → names"), tr("{path} does not exist", path=njson))
+            return
+        return self.run_tool_dialog(
+            tr("Natives → names"), tr("Replace native hashes with their names"),
+            tr("Replaces every NATIVE::_0x<HASH>(...) call in the .c files of {path} with NAMESPACE::NAME "
+               "from {json}. Before a script is modified for the first time, a copy is saved in "
+               "scripts/bak/<script>.c.bak (Tools → Restore original scripts to undo).", path=root, json=njson.name),
+            [(tr("Write NAMESPACE::NAME (otherwise only NAME)"), True)],
+            lambda v, log, progress: rn.run(root, njson, v[0], True, log=log, progress=progress))
+
+    def open_hash_tool(self, autostart=False):
+        rh = self._module("replace_hashes")
         if not rh or not self.ws:
             return
-        baks = list(self.ws.root.rglob("*.c" + rh.BACKUP_SUFFIX))
+        root = self.ws.root
+        ddir = paths.data_dir(root)
+        if not ddir.is_dir():
+            messagebox.showerror(tr("No data folder"), tr("{path} does not exist", path=ddir))
+            return
+
+        def runner(v, log, progress):
+            summary = rh.run(root, v[0], v[1], v[2], log=log, progress=progress, data_dir=ddir)
+            return summary + "\n\n" + tr("Report saved to {path}", path=root / "hash_replacements_report.txt")
+        return self.run_tool_dialog(
+            tr("Hashes → names"), tr("Replace hashes with names"),
+            tr("Searches every .c file in the folder for constants (hex or int, signed or unsigned) that match "
+               "an entry of data/*.json and replaces them with its name. Entries without a name are written as "
+               "<category>_<HASH> (e.g. animation_0x1234ABCD). Files are modified on disk; the first time a "
+               ".hashbak copy of each one is saved (Tools → Restore to undo)."),
+            [(tr("Keep the original hash as a comment:  brigade /*0x5A9EC131*/"), True),
+             (tr("Compute the name hashes: joaat (32-bit) and MurmurHash3 (64-bit)"), True),
+             (tr("Include data/unnamed.json (entries without a name → unnamed_<HASH>)"), True)],
+            runner, autostart=autostart)
+
+    def open_import_tool(self):
+        if self._module("hash_import") and self.ws:
+            ImportDialog(self)
+
+    def restore_backups(self, suffix):
+        if not self.ws:
+            return
+        baks = paths.list_backups(self.ws.root, suffix)
+        bdir = paths.bak_dir(self.ws.root)
         if not baks:
-            messagebox.showinfo(tr("Restore"), tr("There are no .hashbak copies in the folder."))
+            messagebox.showinfo(tr("Restore"), tr("There are no {suffix} copies in {path}.", suffix=suffix, path=bdir))
             return
         if not messagebox.askyesno(tr("Restore"),
-                                   tr("{n} .c files will be overwritten with their .hashbak copy "
-                                      "(the state before the first hash replacement). Continue?", n=len(baks))):
+                                   tr("{n} .c files will be overwritten with their {suffix} copy from {path}. "
+                                      "Continue?", n=len(baks), suffix=suffix, path=bdir)):
             return
-        n = rh.restore(self.ws.root, log=lambda s: None)
+        self.notes_panel.flush()
+        n = paths.restore(self.ws.root, suffix, log=lambda s: None)
         self.status(tr("{n} files restored", n=n))
         self.reload_scripts()
+
+    def open_in_os(self, path):
+        try:
+            if os.name == "nt":
+                os.startfile(str(path))
+            else:
+                webbrowser.open(Path(path).resolve().as_uri())
+        except Exception as e:  # noqa
+            messagebox.showerror("Error", str(e))
+
+    # ------------------------------------------------------------------ context menus
+    def _menu(self):
+        self.ctx_menu.delete(0, "end")
+        return self.ctx_menu
+
+    def copy_text(self, text):
+        self.clipboard_clear()
+        self.clipboard_append(text)
+        self.status(tr("Copied to clipboard"))
+
+    def note_func(self, script, name):
+        if not self.notes_visible:
+            self.toggle_notes()
+        self.notes_panel.set_target(script, "funcs", name)
+        self.notes_panel.ctx.focus_set()
+
+    def filter_by_native(self, name):
+        self.scope.current(1)
+        self.search_var.set(name)
+        self.fill_func_list()
+        self.status(tr("Functions that use {name}", name=name))
+
+    def goto_raw(self, script, line):
+        """Shows script:line in the Raw text tab (switching script if needed)."""
+        if script is not self.script:
+            self.show_script(script)
+            self.after(80, lambda: self.goto_raw_line(line))
+        else:
+            self.goto_raw_line(line)
+
+    def call_sites(self, n):
+        """[(script, line)] where the node is called: in its parent (What it calls) or in itself (Who calls it)."""
+        if n.kind == "func" and n.hl and n.hl in n.script.funcs:
+            s, f, tok = n.script, n.script.funcs.get(n.name), n.hl
+        elif n.parent:
+            s, pn = n.parent
+            f, tok = s.funcs.get(pn), n.name
+            if n.kind == "func" and s is not n.script:          # resolved Module_X::func_N
+                tok = "::" + n.name
+        else:
+            return []
+        if not f:
+            return []
+        if tok.startswith("::"):
+            rx = re.compile(re.escape(tok) + r"(?![\w])")
+        else:
+            rx = re.compile(r"(?<![\w:])" + re.escape(tok) + r"(?![\w])")
+        out = []
+        for i in range(f.start + 1, f.end):
+            ln = s.lines[i]
+            if rx.search(ln) and not ln.lstrip().startswith("//"):
+                out.append((s, i + 1))
+        return out
+
+    def _add_call_sites(self, m, n):
+        sites = self.call_sites(n)
+        if len(sites) == 1:
+            s, ln = sites[0]
+            m.add_command(label=tr("Show call site in raw text (line {n})", n=ln), command=lambda: self.goto_raw(s, ln))
+        elif sites:
+            sub = tk.Menu(m, tearoff=0)
+            for s, ln in sites[:50]:
+                sub.add_command(label=f"{ln:>7}   {s.lines[ln - 1].strip()[:90]}",
+                                command=lambda s=s, ln=ln: self.goto_raw(s, ln))
+            m.add_cascade(label=tr("Call sites in raw text ({n})", n=len(sites)), menu=sub)
+
+    def tree_to_raw(self):
+        sel = self.tree.selection()
+        n = self.nodes.get(sel[0]) if sel else None
+        if not n or n.kind == "ph":
+            return
+        sites = self.call_sites(n)
+        if n.kind == "func" and not sites:
+            self.goto_raw(n.script, n.script.funcs[n.name].start + 1)
+        elif sites:
+            self.goto_raw(*sites[0])
+
+    def expand_from(self, iid, depth, budget=4000):
+        count = 0
+
+        def rec(i, d):
+            nonlocal count
+            if d == 0 or count > budget:
+                return
+            self._expand(i)
+            self.tree.item(i, open=True)
+            for c in self.tree.get_children(i):
+                count += 1
+                if self.tree.get_children(c):
+                    rec(c, d - 1)
+        rec(iid, depth)
+
+    def collapse_from(self, iid):
+        for c in self.tree.get_children(iid):
+            self.tree.item(c, open=False)
+            self.collapse_from(c)
+
+    def _func_menu_items(self, m, script, f):
+        name = f.name
+        m.add_command(label=tr("Make {func} the root", func=name), command=lambda: (self.nb.select(0), self.set_root(script, name)))
+        m.add_command(label=tr("Who calls {func}? (callers tree)", func=name),
+                      command=lambda: (self.mode.set("callers"), self.nb.select(0), self.set_root(script, name)))
+        m.add_command(label=tr("What does {func} call? (callees tree)", func=name),
+                      command=lambda: (self.mode.set("callees"), self.nb.select(0), self.set_root(script, name)))
+        m.add_separator()
+        m.add_command(label=tr("Show definition in raw text (line {n})", n=f.start + 1),
+                      command=lambda: self.goto_raw(script, f.start + 1))
+
+    def _func_copy_items(self, m, script, f):
+        m.add_command(label=tr("Copy name"), command=lambda: self.copy_text(f.name))
+        m.add_command(label=tr("Copy signature"), command=lambda: self.copy_text(f.sig))
+        m.add_command(label=tr("Copy function code"), command=lambda: self.copy_text(script.body(f)))
+        m.add_separator()
+        m.add_command(label=tr("📝 Note on {func}", func=f.name), command=lambda: self.note_func(script, f.name))
+
+    def on_tree_menu(self, e):
+        iid = self.tree.identify_row(e.y)
+        if not iid:
+            return
+        self.tree.selection_set(iid)
+        self.tree.focus(iid)
+        n = self.nodes.get(iid)
+        if not n or n.kind == "ph":
+            return
+        if n.kind == "ext":
+            n = self.resolve_ext(iid)
+        m = self._menu()
+        name = n.name
+        if n.kind == "func":
+            f = n.script.funcs[name]
+            self._func_menu_items(m, n.script, f)
+        elif n.kind == "nat":
+            if "::_0x" not in name:
+                m.add_command(label=tr("Open in Natives"), command=lambda: self.open_native_web("normal", name))
+                m.add_command(label=tr("Open in Natives V2"), command=lambda: self.open_native_web("v2", name))
+            m.add_command(label=tr("Functions that use {name}", name=name), command=lambda: self.filter_by_native(name))
+            m.add_separator()
+        elif n.kind == "ext":
+            m.add_command(label=tr("Its .c was not found in the folder. Add that module's decompiled "
+                                   "script to be able to explore it."), state="disabled")
+            m.add_separator()
+        self._add_call_sites(m, n)
+        m.add_separator()
+        m.add_command(label=tr("Expand 3 levels"), command=lambda: self.expand_from(iid, 3))
+        m.add_command(label=tr("Collapse"), command=lambda: self.collapse_from(iid))
+        m.add_separator()
+        if n.kind == "func":
+            self._func_copy_items(m, n.script, n.script.funcs[name])
+        else:
+            m.add_command(label=tr("Copy name"), command=lambda: self.copy_text(name))
+        m.tk_popup(e.x_root, e.y_root)
+
+    def on_func_menu(self, e):
+        iid = self.func_tv.identify_row(e.y)
+        s = self.script
+        if not iid or not s or iid not in s.funcs:
+            return
+        self.func_tv.selection_set(iid)
+        f = s.funcs[iid]
+        m = self._menu()
+        self._func_menu_items(m, s, f)
+        m.add_separator()
+        self._func_copy_items(m, s, f)
+        m.tk_popup(e.x_root, e.y_root)
+
+    def on_code_menu(self, e):
+        s = self.code_script
+        if not s:
+            return
+        idx = self.code.index(f"@{e.x},{e.y}")
+        cur = self.code.get(f"{idx} linestart", f"{idx} lineend").strip().split(" ", 1)[0]
+        ln = int(cur) if cur.isdigit() else None
+        kind, tok = token_at(self.code, idx)
+        m = self._menu()
+        if ln:
+            m.add_command(label=tr("Show line {n} in raw text", n=ln), command=lambda: self.goto_raw(s, ln))
+        if kind == "func" and tok in s.funcs:
+            m.add_separator()
+            self._func_menu_items(m, s, s.funcs[tok])
+        elif kind == "mod":
+            mod, fn = tok.split("::")
+            m.add_command(label=tr("Explore {func}", func=tok), command=lambda: self.goto_external(mod, fn))
+        elif kind == "nat":
+            m.add_separator()
+            m.add_command(label=tr("What it does — {name}", name=tok), command=lambda: self.show_native_info(s, tok))
+            if "::_0x" not in tok:
+                m.add_command(label=tr("Open in Natives"), command=lambda: self.open_native_web("normal", tok))
+                m.add_command(label=tr("Open in Natives V2"), command=lambda: self.open_native_web("v2", tok))
+            m.add_command(label=tr("Functions that use {name}", name=tok), command=lambda: self.filter_by_native(tok))
+        m.add_separator()
+        if ln:
+            m.add_command(label=tr("📝 Note on line {n}  (F2)", n=ln),
+                          command=lambda: (self.notes_visible or self.toggle_notes(),
+                                           self.notes_panel.set_target(s, "lines", ln),
+                                           self.notes_panel.ctx.focus_set()))
+            m.add_command(label=tr("Copy line"), command=lambda: self.copy_text(s.lines[ln - 1].strip()))
+        m.add_command(label=tr("Copy"), command=lambda: self.code.event_generate("<<Copy>>"))
+        if tok:
+            m.add_command(label=tr("Copy name") + f"  ({tok})", command=lambda: self.copy_text(tok))
+        m.tk_popup(e.x_root, e.y_root)
 
     # ------------------------------------------------------------------ language / about
     def change_language(self, code):
@@ -1389,7 +1820,8 @@ class App(tk.Tk):
         if self.notes:
             self.notes_panel.flush()
         self.ws = Workspace(root)
-        self.notes = NotesStore(root)
+        std = root.resolve() == paths.SCRIPTS.resolve()
+        self.notes = NotesStore(root, paths.NOTES if std else None)
         self.files_tv.delete(*self.files_tv.get_children())
         folders = {}
         for p in self.ws.files:
@@ -1406,9 +1838,7 @@ class App(tk.Tk):
         if old_nat and old_nat.by_name:
             self.ws.natives = old_nat
         else:
-            njson = root / NATIVES_JSON
-            if not njson.exists():
-                njson = HERE / NATIVES_JSON
+            njson = paths.natives_json(root)
             ws = self.ws
             self.run_bg(lambda: NativeDB(njson), lambda db: setattr(ws, "natives", db),
                         tr("Loading natives..."))
@@ -2129,7 +2559,9 @@ def main():
             skip = True
         elif not a.startswith("--lang="):
             args.append(a)
-    root = Path(args[0]) if args else HERE
+    root = Path(args[0]) if args else paths.SCRIPTS
+    if not args:
+        root.mkdir(parents=True, exist_ok=True)
     if not root.is_dir():
         sys.exit(tr("Not a folder: {path}", path=root))
     App(root).mainloop()

@@ -31,13 +31,20 @@ It shows each script's functions as a call tree you can browse like a file explo
 - **Raw text tab:** the whole file, with highlighting and search (Ctrl+F).
   - Ctrl+Click a function to explore it.
   - Right-click for a context menu.
+- **Right-click menus** in the tree, the function list and the code panel:
+  - show the definition or **the exact call site in the raw text** (with a list of every call site when there are several),
+  - make a node the root, or jump straight to its callers or callees tree,
+  - open a native in Natives / Natives V2, or list every function that uses it,
+  - expand or collapse a branch, copy the name / signature / function code, add a note.
+  - **Ctrl+R** in the tree shows the selected node in the raw text.
 - **History:** back/forward with Alt+← and Alt+→. Ctrl+G goes to a function.
 
 ### Natives
 - The **Natives** and **Natives V2** tabs show `NATIVES-HTML/natives.html` and `natives_v2.html`.
 - They are rendered by an embedded Microsoft Edge (Windows) and served from a local HTTP server.
 - Clicking a native in the tree opens its page.
-- `replace_natives.py` replaces native calls written as a hash (`NATIVE::_0x…`) with `NAMESPACE::NAME`.
+- Both pages and the app read the same, single **`natives.json`** in the project root.
+- **Tools → Natives → names** (or the **⚙ Natives → names** button) replaces native calls written as a hash (`NATIVE::_0x…`) with `NAMESPACE::NAME`. Before a script is changed for the first time, a copy is saved as `scripts/bak/<script>.c.bak`.
 
 ### Notes
 - Each script has its own notes:
@@ -64,9 +71,28 @@ How matching works:
   - `joaat(name)` for 32-bit hashes.
   - **GTA VI 64-bit name hash** = `MurmurHash3_x64_128(lowercase(name), seed 0)`, taking the first 64 bits (`h1`).
 - **Entries without a name** become `<category>_<HASH>`, for example `animation_0x1234ABCD`.
-- **Manual pairs** go in `data/hashes_extra.txt`, one per line: `<hash> <name> [category]`. These take priority over the JSON files.
-- **Backups:** the first time a file is modified, a `.c.hashbak` copy is saved. **Tools → Restore scripts from .hashbak** undoes everything.
-- A report is written to `hash_replacements_report.txt`.
+- **Your own pairs** go in `data/custom_<category>.json` (see below). They take priority over the other JSON files. `data/hashes_extra.txt` (`<hash> <name> [category]` per line) is also read.
+- **Backups:** the first time a file is modified, a copy is saved as `scripts/bak/<script>.c.hashbak`. **Tools → Restore scripts from .hashbak** undoes everything.
+- A report is written to `scripts/hash_replacements_report.txt`.
+
+### Import hashes (paste anything)
+Open it with **Tools → Import hashes**, or the **＋ Import hashes** button.
+
+Paste text or load a file in almost any format. The importer detects the hash ↔ name pairs by itself:
+
+| Input | Example |
+|---|---|
+| JSON of any shape | `[{"name":"adder","hash":"0xB779A091"}]`, `{"adder":"0xB779A091"}`, `{"0x6322B39A":"t20"}`, `{"rhino":{"joaat":…}}`, JSON lines |
+| Text / CSV / TSV | `0x833F7939ECB6A4E3 rhino`, `adder;0xB779A091;vehicle`, `"adder", -1216765807` |
+| Code | `WEAPON_PISTOL = 0x1B06D571,`, `<Item name="t20" hash="0x6322B39A"/>` |
+| Just names | `adder` (both hashes are computed from the name) |
+
+- Every name is checked against **joaat (32-bit)** and **MurmurHash3 (64-bit)**. Each pair is marked:
+  - *verified*: the given hash comes from the name,
+  - *given*: a hash that does not come from the name (kept as a label),
+  - *computed*: only the name was given.
+- **Save to data/** merges the pairs into `data/custom_<category>.json`.
+- **Save and replace in scripts** saves them and runs Hashes → names straight away.
 
 ---
 
@@ -83,44 +109,46 @@ git clone https://github.com/SuriMax2/The6ScriptHelper.git
 cd The6ScriptHelper
 ```
 
-1. Copy your **decompiled `.c` scripts** into this folder (subfolders are fine).
-   - If OpenVI-CE also produced `globals.json` and `index.json`, put them next to the scripts.
+1. Copy your **decompiled `.c` scripts** into **`scripts/`** (subfolders are fine).
+   - If OpenVI-CE also produced `globals.json` and `index.json`, put them in `scripts/` too.
 2. Start the app:
    ```bash
-   python func_explorer.py              # uses this folder
+   python func_explorer.py              # opens ./scripts
    python func_explorer.py D:\my\scripts --lang es
    ```
    On Windows you can also double-click **`The6ScriptHelper.bat`**.
-3. Optional: give native calls their names first:
-   ```bash
-   python replace_natives.py            # NATIVE::_0x… -> NAMESPACE::NAME  (makes .c.bak copies)
-   ```
+3. In the app, run **⚙ Natives → names**, then **# Hashes → names**. Everything is undoable from **Tools → Restore…**
 
-The `.gitignore` keeps `*.c`, its backups, your `notes/` and the generated reports out of git. Your scripts and notes stay local.
+The `.gitignore` keeps every `*.c`, `scripts/bak/` and the generated reports out of git. Your scripts stay local.
 
 ## Command-line tools
 
 | Command | What it does |
 |---|---|
-| `python func_explorer.py [folder] [--lang xx]` | Starts the GUI |
+| `python func_explorer.py [scripts_folder] [--lang xx]` | Starts the GUI (default folder: `scripts/`) |
 | `python replace_natives.py [paths] [--json natives.json] [--no-namespace] [--no-backup]` | Replaces native hashes with their names |
-| `python replace_hashes.py [folder] [--no-comment] [--no-joaat] [--no-unnamed]` | Replaces hashes with names from `data/*.json` |
-| `python replace_hashes.py --restore` | Restores the `.c` files from their `.hashbak` copies |
+| `python replace_hashes.py [scripts_folder] [--no-comment] [--no-joaat] [--no-unnamed]` | Replaces hashes with names from `data/*.json` |
+| `python replace_hashes.py --restore` | Restores the `.c` files from `scripts/bak/*.c.hashbak` |
+
+The same tools are available from the GUI (**Tools** menu), so the command line is optional.
 
 ## Project layout
 
 ```
 func_explorer.py          GUI (Tkinter)
-replace_hashes.py         hashes -> names (joaat 32-bit + MurmurHash3 64-bit)
 replace_natives.py        native hashes -> NAMESPACE::NAME
-i18n.py                   translations loader
-lang/*.json               UI translations (es, pt, fr, de; English is built in)
+replace_hashes.py         hashes -> names (joaat 32-bit + MurmurHash3 64-bit)
+hash_import.py            smart importer used by "Import hashes" (JSON / TXT / CSV / XML / enums)
+paths.py                  the standard layout below
+i18n.py, lang/*.json      translations (English built in; es, pt, fr, de)
+natives.json              THE natives database (GUI, replace_natives.py and NATIVES-HTML pages)
+NATIVES-HTML/             natives documentation pages (read ../natives.json)
 data/*.json               name databases (vehicles, peds, weapons, objects, items, blips, decorators, others…)
-data/hashes_extra.txt     your own hash/name pairs
-NATIVES-HTML/             natives documentation pages + JSON
-natives_1794606036.json   natives database used by the GUI and replace_natives.py
-index.json, globals.json  OpenVI-CE metadata of the author's decompiled scripts (globals read/written per function)
-notes/                    example notes (one .notes.json per script)
+data/custom_*.json        your imported pairs (highest priority)
+data/hashes_extra.txt     hand-written hash/name pairs
+scripts/                  YOUR decompiled .c scripts (not in git) + globals.json / index.json
+scripts/bak/              automatic backups: *.c.bak (before natives), *.c.hashbak (before hashes)
+notes/                    notes (one .notes.json per script)
 toinvestigate/            research in progress: OpenVI-CE game data export (catalogs, shops) and name/hash lists
 ```
 
@@ -149,12 +177,14 @@ This is an unofficial fan/research tool. It is not affiliated with Rockstar Game
   - Vista de **texto crudo** con búsqueda.
 - **Pestañas de natives:** muestran `natives.html` y `natives_v2.html` con Edge incrustado.
 - **Notas por script:** una general, por función y por línea (F2). Se guardan aparte en `notes/` y nunca se escriben en el `.c`.
-- **Hashes → nombres:** reemplaza los hashes de los scripts por nombres de `data/*.json`.
-  - Usa joaat de 32 bits y MurmurHash3 de 64 bits.
-  - Antes de modificar un archivo guarda una copia `.hashbak`, para poder restaurarlo.
+- **Natives → nombres** y **Hashes → nombres** se ejecutan desde la propia UI (menú Herramientas).
+  - Hashes → nombres usa joaat de 32 bits y MurmurHash3 de 64 bits.
+  - Antes de modificar un script guardan una copia en `scripts/bak/` (`.bak` / `.hashbak`), para poder restaurarlo.
+- **Importar hashes:** una ventana donde pegas o cargas cualquier JSON, TXT, CSV, XML o lista de nombres. Detecta los pares solo, los verifica y los guarda en `data/custom_<categoría>.json`.
+- **Click derecho** en el árbol, la lista de funciones o el código: ver la definición o la línea exacta de la llamada en el texto crudo, árbol de llamadores o llamadas, copiar, notas… (Ctrl+R en el árbol).
 - **Idiomas:** inglés por defecto, español, portugués, francés y alemán, desde el menú **🌐 Language / Idioma**. También se puede elegir con `--lang es`.
 
-**No incluye scripts.** Cada usuario debe copiar sus propios `.c` decompilados en la carpeta y ejecutar:
+**No incluye scripts.** Cada usuario debe copiar sus propios `.c` decompilados en **`scripts/`** y ejecutar:
 
 ```bash
 python func_explorer.py --lang es
