@@ -41,9 +41,13 @@ NATIVE_RE = re.compile(r"(NATIVE::)?(?<![\w])_0x([0-9A-Fa-f]{16})\b")
 def load_natives(path: Path, with_ns: bool) -> dict:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
     table = {}
+    if not isinstance(data, dict):
+        raise ValueError(tr("{path} is not a natives database", path=path))
     for ns, entries in data.items():
+        if not isinstance(entries, dict):
+            continue
         for h, info in entries.items():
-            name = (info or {}).get("name")
+            name = info.get("name") if isinstance(info, dict) else None
             if not name:
                 continue
             key = h.upper().removeprefix("0X").removeprefix("_0X")
@@ -80,6 +84,8 @@ def run(root=None, json_path=None, with_ns=True, backup=True, files=None, log=pr
     if not json_path.is_file():
         raise FileNotFoundError(tr("No natives JSON found; pass --json PATH"))
     table = load_natives(json_path, with_ns)
+    if not table:
+        raise ValueError(tr("{path} is not a natives database", path=json_path))
     log(tr("Natives loaded: {n}", n=len(table)) + f"  ({json_path.name})")
     files = files or paths.iter_scripts(root)
     if not files:

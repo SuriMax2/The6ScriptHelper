@@ -180,9 +180,15 @@ class NativeDB:
         if not path.exists():
             return
         data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return
         for ns, entries in data.items():
+            if not isinstance(entries, dict):
+                continue
             for h, info in entries.items():
-                info = dict(info or {})
+                if not isinstance(info, dict):
+                    continue
+                info = dict(info)
                 info["ns"], info["hash"] = ns, h
                 full = f"{ns}::{info.get('name', '')}"
                 self.by_name[full] = info

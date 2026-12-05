@@ -87,9 +87,30 @@ def data_dir(root=None) -> Path:
     return DATA
 
 
+def is_natives_db(path) -> bool:
+    """True for a natives database: {"NAMESPACE": {"0xHASH": {"name": ...}, ...}, ...}.
+    (OpenVI-CE also writes a scripts/natives.json with per-script usage: {"_0xHASH": {"argc": ..}} - not a DB.)"""
+    import json
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    for ns, entries in list(data.items())[:20]:
+        if isinstance(entries, dict):
+            for info in list(entries.values())[:20]:
+                if isinstance(info, dict) and "name" in info:
+                    return True
+    return False
+
+
 def natives_json(root=None) -> Path:
+    """The project's natives.json; another natives.json is only used if it really is a natives database."""
+    if NATIVES_JSON.is_file():
+        return NATIVES_JSON
     if root is not None:
         for c in (Path(root) / "natives.json", Path(root).parent / "natives.json"):
-            if c.is_file():
+            if c.is_file() and is_natives_db(c):
                 return c
     return NATIVES_JSON

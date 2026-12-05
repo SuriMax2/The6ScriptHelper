@@ -223,5 +223,6 @@
  "Open in Natives V2": "Ouvrir dans Natives V2",
  "verified": "vérifié",
  "given": "fourni",
- "computed": "calculé"
+ "computed": "calculé",
+ "{path} is not a natives database": "{path} n'est pas une base de données de natives"
 }
