@@ -1,0 +1,250 @@
+{
+ "_0x05CB045DD0DA2651": {
+  "argc": 5,
+  "retc": 0,
+  "call_sites": 3,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x05F23D92E3E4FE8D": {
+  "argc": 2,
+  "retc": 1,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x11826210DD9800F0": {
+  "argc": 0,
+  "retc": 1,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x131BB29DFA1DB33C": {
+  "argc": 1,
+  "retc": 1,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x17FA81CF6B917402": {
+  "argc": 1,
+  "retc": 1,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x245E17293069B62F": {
+  "argc": 2,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x2C024B662D58A645": {
+  "argc": 1,
+  "retc": 1,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x35AC71F2B30D834B": {
+  "argc": 1,
+  "retc": 2,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x395269F19E3F424E": {
+  "argc": 5,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x40BE3B9CE6EC01B3": {
+  "argc": 4,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x575318448FBD32EA": {
+  "argc": 4,
+  "retc": 0,
+  "call_sites": 2,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x5D642A687E7D4A9E": {
+  "argc": 10,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x6471F11FF69D8A77": {
+  "argc": 0,
+  "retc": 2,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x71D00491649F6893": {
+  "argc": 4,
+  "retc": 0,
+  "call_sites": 5,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x73AF5F856B551240": {
+  "argc": 8,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x7477751D7B7C1671": {
+  "argc": 4,
+  "retc": 1,
+  "call_sites": 2,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x7748093DBA78C8B0": {
+  "argc": 3,
+  "retc": 0,
+  "call_sites": 2,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x7F60561B4C0BEB25": {
+  "argc": 4,
+  "retc": 1,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x889D0264BB249D8D": {
+  "argc": 3,
+  "retc": 1,
+  "call_sites": 5,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x8BC575A37533FAF9": {
+  "argc": 5,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0x973E4D2E393FF19E": {
+  "argc": 0,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xAB6883F352096D4D": {
+  "argc": 8,
+  "retc": 0,
+  "call_sites": 2,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xAD59F6F01770B280": {
+  "argc": 4,
+  "retc": 1,
+  "call_sites": 3,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xB6D82EB7FC834996": {
+  "argc": 0,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xB8F41C8FCC445A9F": {
+  "argc": 1,
+  "retc": 1,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xCA229D42023CE3E4": {
+  "argc": 3,
+  "retc": 1,
+  "call_sites": 2,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xCB597BC119FC3BCE": {
+  "argc": 3,
+  "retc": 0,
+  "call_sites": 4,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xCC6FFA99B91E0EFC": {
+  "argc": 5,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xDA47D31E9BE29968": {
+  "argc": 0,
+  "retc": 2,
+  "call_sites": 2,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xECD17734BC92760C": {
+  "argc": 3,
+  "retc": 0,
+  "call_sites": 1,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ },
+ "_0xF7B925104D03C73F": {
+  "argc": 3,
+  "retc": 1,
+  "call_sites": 2,
+  "scripts": [
+   "bankgibsoncapri.c"
+  ]
+ }
+}
